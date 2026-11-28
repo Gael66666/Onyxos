@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS 2.7 (Plasma Edition) - Live ISO builder
+# OnyxOS 2.10 (Plasma Edition) - Live ISO builder
 #
-# Nouveautés v2.7 :
+# Nouveautés v2.10 :
 #   * Synchronisation multilib x86_64/i686 avant installation Wine 32-bit
 #   * Hook DNF5 5 champs (post_transaction::::/usr/local/bin/onyxos-rebrand-hook)
 #   * Barre unique moderne en bas (44 px, flottante), Papirus-Dark Violet, Breeze noir
@@ -12,7 +12,7 @@ set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_ISO="$BASE_DIR/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso"
-OUTPUT_NAME="OnyxOS-2.7-live-x86_64.iso"
+OUTPUT_NAME="OnyxOS-2.10-live-x86_64.iso"
 OUTPUT_ISO="$BASE_DIR/$OUTPUT_NAME"
 BUILD_DIR="${ONYXOS_BUILD_DIR:-/var/tmp/onyxos-live-build}"
 ISO_TREE="$BUILD_DIR/iso"
@@ -45,7 +45,7 @@ done
 umount_chroot() {
     [[ -d "$ROOT_TREE" ]] || return 0
     local target
-    for target in run dev/pts dev sys proc; do
+    for target in run dev/pts dev sys proc var/cache/libdnf5 var/cache/dnf; do
         if mountpoint -q "$ROOT_TREE/$target" 2>/dev/null; then
             umount -l "$ROOT_TREE/$target" 2>/dev/null || true
         fi
@@ -86,11 +86,15 @@ trap cleanup EXIT
 
 mount_chroot() {
     mkdir -p "$ROOT_TREE/proc" "$ROOT_TREE/sys" "$ROOT_TREE/dev/pts" "$ROOT_TREE/run"
+    mkdir -p "$ROOT_TREE/var/cache/dnf" "$ROOT_TREE/var/cache/libdnf5"
+    mkdir -p /var/cache/dnf /var/cache/libdnf5
     mount -t proc proc "$ROOT_TREE/proc"
     mount --bind /sys  "$ROOT_TREE/sys"
     mount --bind /dev  "$ROOT_TREE/dev"
     mount --bind /dev/pts "$ROOT_TREE/dev/pts" 2>/dev/null || true
     mount --bind /run  "$ROOT_TREE/run"  2>/dev/null || true
+    mount --bind /var/cache/dnf "$ROOT_TREE/var/cache/dnf" 2>/dev/null || true
+    mount --bind /var/cache/libdnf5 "$ROOT_TREE/var/cache/libdnf5" 2>/dev/null || true
     if [[ -L "$ROOT_TREE/etc/resolv.conf" ]]; then
         readlink "$ROOT_TREE/etc/resolv.conf" > "$ROOT_TREE/etc/resolv.conf.onyxlink"
     elif [[ -f "$ROOT_TREE/etc/resolv.conf" && ! -f "$ROOT_TREE/etc/resolv.conf.onyxbuild" ]]; then
@@ -149,22 +153,22 @@ KVER="$(ls -1 "$ROOT_TREE/lib/modules" 2>/dev/null | sort -V | tail -n1 || true)
 log "Noyau cible : $KVER"
 
 # ==============================================================================
-# 3. Identité système OnyxOS 2.7
+# 3. Identité système OnyxOS 2.10
 # ==============================================================================
-log "Étape 3/9 : identité système OnyxOS 2.7"
+log "Étape 3/9 : identité système OnyxOS 2.10"
 install -Dm644 "$BASE_DIR/config/os-release" "$ROOT_TREE/usr/lib/os-release"
 rm -f "$ROOT_TREE/etc/os-release"
 ln -s ../usr/lib/os-release "$ROOT_TREE/etc/os-release"
 
-printf 'OnyxOS release 2.7 (Obsidian)\n' > "$ROOT_TREE/etc/onyxos-release"
+printf 'OnyxOS release 2.10 (Obsidian)\n' > "$ROOT_TREE/etc/onyxos-release"
 rm -f "$ROOT_TREE/etc/fedora-release" "$ROOT_TREE/etc/system-release" \
       "$ROOT_TREE/etc/redhat-release" "$ROOT_TREE/usr/lib/fedora-release"
 ln -s onyxos-release "$ROOT_TREE/etc/system-release"
 ln -s onyxos-release "$ROOT_TREE/etc/redhat-release"
 
-printf 'OnyxOS 2.7 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
-printf 'OnyxOS 2.7 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
-printf 'Bienvenue sur OnyxOS 2.7 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
+printf 'OnyxOS 2.10 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
+printf 'OnyxOS 2.10 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
+printf 'Bienvenue sur OnyxOS 2.10 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
 find "$ROOT_TREE/etc/motd.d" -type f -delete 2>/dev/null || true
 printf 'onyxos\n' > "$ROOT_TREE/etc/hostname"
 install -Dm644 "$BASE_DIR/config/kcm-about-distrorc" "$ROOT_TREE/etc/xdg/kcm-about-distrorc"
@@ -178,7 +182,7 @@ rm -f "$ROOT_TREE"/etc/ssh/ssh_host_* 2>/dev/null || true
 
 sed -i 's/hostnamectl set-hostname "localhost-live"/hostnamectl set-hostname "onyxos"/' \
     "$ROOT_TREE/usr/libexec/livesys/livesys-main" 2>/dev/null || true
-ok "Identité système OnyxOS 2.7 appliquée."
+ok "Identité système OnyxOS 2.10 appliquée."
 
 # ==============================================================================
 # 4. Locale & clavier français
@@ -452,6 +456,11 @@ Language=fr_FR
 Country=FR
 EOF
 
+cat > "$ROOT_TREE/etc/xdg/baloofilerc" <<'EOF'
+[Basic Settings]
+Indexing-Enabled=false
+EOF
+
 # --- Configuration Konsole sans flou ---
 mkdir -p "$ROOT_TREE/usr/share/konsole"
 cat > "$ROOT_TREE/usr/share/konsole/OnyxOS.profile" <<'EOF'
@@ -651,7 +660,7 @@ if [[ -f "$ROOT_TREE/etc/dnf/dnf.conf" ]]; then
     sed -i '/^exclude=/d' "$ROOT_TREE/etc/dnf/dnf.conf" 2>/dev/null || true
     # Ajouter max_parallel_downloads et fastestmirror s'ils n'y sont pas
     grep -q 'max_parallel_downloads=' "$ROOT_TREE/etc/dnf/dnf.conf" || \
-        echo 'max_parallel_downloads=10' >> "$ROOT_TREE/etc/dnf/dnf.conf"
+        echo 'max_parallel_downloads=20' >> "$ROOT_TREE/etc/dnf/dnf.conf"
     grep -q 'fastestmirror=' "$ROOT_TREE/etc/dnf/dnf.conf" || \
         echo 'fastestmirror=True' >> "$ROOT_TREE/etc/dnf/dnf.conf"
 fi
@@ -669,10 +678,10 @@ cat > "$ROOT_TREE/usr/local/bin/onyxos-rebrand-hook" <<'EOF'
 # Hook OnyxOS post-transaction DNF5
 [ -f /usr/lib/os-release ] && sed -i \
     -e 's/^NAME=.*/NAME="OnyxOS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 2.7 (Obsidian Matte)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 2.10 (Obsidian Matte)"/' \
     -e 's/^ID=.*/ID=onyxos/' \
-    -e 's/^VERSION=.*/VERSION="2.7"/' \
-    -e 's/^VERSION_ID=.*/VERSION_ID="2.7"/' \
+    -e 's/^VERSION=.*/VERSION="2.10"/' \
+    -e 's/^VERSION_ID=.*/VERSION_ID="2.10"/' \
     /usr/lib/os-release 2>/dev/null || true
 [ -L /etc/os-release ] || ln -sf ../usr/lib/os-release /etc/os-release 2>/dev/null || true
 [ -f /etc/hostname ] || echo "onyxos" > /etc/hostname
@@ -759,27 +768,44 @@ zram-size = ram / 2
 compression-algorithm = zstd
 EOF
 
+# --- Service de détection matérielle au démarrage ---
+install -Dm755 "$BASE_DIR/scripts/onyxos-hw-detect" \
+    "$ROOT_TREE/usr/local/bin/onyxos-hw-detect"
+install -Dm644 "$BASE_DIR/scripts/onyxos-hw-detect.service" \
+    "$ROOT_TREE/usr/lib/systemd/system/onyxos-hw-detect.service"
+mkdir -p "$ROOT_TREE/etc/systemd/system/multi-user.target.wants"
+ln -sf /usr/lib/systemd/system/onyxos-hw-detect.service \
+    "$ROOT_TREE/etc/systemd/system/multi-user.target.wants/onyxos-hw-detect.service"
+
+# Attendre la disponibilité réseau avant le service qui peut installer des paquets.
+rm -f "$ROOT_TREE/etc/systemd/system/NetworkManager-wait-online.service"
+if [[ -f "$ROOT_TREE/usr/lib/systemd/system/NetworkManager-wait-online.service" ]]; then
+    mkdir -p "$ROOT_TREE/etc/systemd/system/network-online.target.wants"
+    ln -sf /usr/lib/systemd/system/NetworkManager-wait-online.service \
+        "$ROOT_TREE/etc/systemd/system/network-online.target.wants/NetworkManager-wait-online.service"
+fi
+
 # --- Services d'optimisation ---
 SYSTEMD_MASK="$ROOT_TREE/etc/systemd/system"
 mkdir -p "$SYSTEMD_MASK"
-for svc in NetworkManager-wait-online.service \
-           abrtd.service abrt-journal-core.service abrt-oops.service \
+for svc in abrtd.service abrt-journal-core.service abrt-oops.service \
            abrt-xorg.service abrt-vmcore.service; do
     ln -sf /dev/null "$SYSTEMD_MASK/$svc" 2>/dev/null || true
 done
-mkdir -p "$ROOT_TREE/etc/systemd/system/timers.target.wants"
-ln -sf /usr/lib/systemd/system/fstrim.timer "$ROOT_TREE/etc/systemd/system/timers.target.wants/fstrim.timer" 2>/dev/null || true
 
 # --- Paquets dans le chroot (RPM Fusion, codecs, Wine 32/64-bit, Papirus Violet, Timeshift) ---
 mount_chroot
 chroot "$ROOT_TREE" bash -c "
     set -e
     dnf install -y --nogpgcheck --skip-unavailable \
+        --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm \
         https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm || true
 
     dnf install -y --nogpgcheck --allowerasing --skip-unavailable \
+        --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         ffmpeg gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly mesa-va-drivers \
+        usbutils pciutils \
         gamemode mesa-vulkan-drivers \
         papirus-icon-theme timeshift \
         rsms-inter-fonts google-noto-sans-fonts jetbrains-mono-fonts-all \
@@ -789,10 +815,12 @@ chroot "$ROOT_TREE" bash -c "
 
     # Synchronisation multilib x86_64 avant installation des paquets 32-bit i686
     dnf upgrade -y --nogpgcheck --allowerasing --skip-unavailable \
+        --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         glibc libgcc libstdc++ freetype gnutls mesa-dri-drivers mesa-vulkan-drivers pipewire-alsa
 
     # Pile Wine complète 64-bit + 32-bit i686
     dnf install -y --nogpgcheck --allowerasing --skip-unavailable \
+        --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         wine wine-core wine-common wine-desktop wine-core.i686 \
         wine-mono mingw32-wine-gecko mingw64-wine-gecko winetricks \
         glibc.i686 libgcc.i686 libstdc++.i686 \
@@ -908,7 +936,7 @@ cat > "$FIREFOX_DEFAULTS/onyxos.js" <<'EOF'
 pref("browser.bookmarks.restore_default_bookmarks", false);
 pref("browser.bookmarks.addedImportButton", true);
 pref("distribution.id", "OnyxOS");
-pref("distribution.version", "2.7");
+pref("distribution.version", "2.10");
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
@@ -977,7 +1005,7 @@ GRUB_CONFIG="$ISO_TREE/boot/grub2/grub.cfg"
 
 sed -i \
     -e 's/^set default="1"/set default="0"/' \
-    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 2.7 (Plasma Edition)/g' \
+    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 2.10 (Plasma Edition)/g' \
     -e 's/Fedora-KDE-Live-45/ONYXOS_KDE_LIVE/g' \
     -e 's/--class fedora/--class onyxos/g' \
     "$GRUB_CONFIG"
@@ -1034,7 +1062,7 @@ ok "ISO finale : $OUTPUT_ISO ($(du -h "$OUTPUT_ISO" | cut -f1))"
 ok "SHA256 : $(cut -d' ' -f1 "$OUTPUT_NAME.sha256")"
 
 printf '\n%b==========================================================%b\n' "$GREEN" "$RESET"
-printf '%b      ONYXOS 2.7 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
+printf '%b      ONYXOS 2.10 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
 printf '%b==========================================================%b\n' "$GREEN" "$RESET"
 
 umount_chroot

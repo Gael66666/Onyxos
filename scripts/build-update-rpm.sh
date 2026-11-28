@@ -77,10 +77,10 @@ cat > "$PKG_SRCDIR/usr/local/bin/onyxos-rebrand-hook" <<'EOF'
 # Réapplique l'identité OnyxOS après une transaction DNF
 [ -f /usr/lib/os-release ] && sed -i \
     -e 's/^NAME=.*/NAME="OnyxOS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 2.7 (Obsidian Matte)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS @VERSION@ (Obsidian Matte)"/' \
     -e 's/^ID=.*/ID=onyxos/' \
-    -e 's/^VERSION=.*/VERSION="2.7"/' \
-    -e 's/^VERSION_ID=.*/VERSION_ID="2.7"/' \
+    -e 's/^VERSION=.*/VERSION="@VERSION@"/' \
+    -e 's/^VERSION_ID=.*/VERSION_ID="@VERSION@"/' \
     /usr/lib/os-release 2>/dev/null || true
 [ -L /etc/os-release ] || ln -sf ../usr/lib/os-release /etc/os-release 2>/dev/null || true
 [ -f /etc/hostname ] || echo "onyxos" > /etc/hostname
@@ -103,6 +103,7 @@ if [ -f /usr/share/pixmaps/onyxos-logo.svg ]; then
 fi
 exit 0
 EOF
+sed -i "s/@VERSION@/${PKG_VERSION}/g" "$PKG_SRCDIR/usr/local/bin/onyxos-rebrand-hook"
 chmod 0755 "$PKG_SRCDIR/usr/local/bin/onyxos-rebrand-hook"
 
 (cd "$SOURCES_DIR" && tar czf "${PKG_NAME}-${PKG_VERSION}.tar.gz" "${PKG_NAME}-${PKG_VERSION}")

@@ -1,0 +1,235 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+MARKER=/var/lib/onyxos-hw-configured
+ERRORS=0
+
+log() {
+    printf '[onyxos-hw-detect] %s\n' "$*"
+}
+
+fail() {
+    log "ERREUR: $*"
+    exit 1
+}
+
+report_error() {
+    log "ERREUR: $*"
+    ERRORS=$((ERRORS + 1))
+}
+
+[[ "$EUID" -eq 0 ]] || fail "Ce script doit être exécuté en root."
+
+for command_name in systemd-detect-virt systemctl rpm dnf lsblk; do
+    command -v "$command_name" >/dev/null 2>&1 || fail "Commande requise absente : $command_name"
+done
+
+if ! virt="$(systemd-detect-virt --vm)"; then
+    virt=none
+fi
+
+install_if_missing() {
+    local package_name="$1"
+    if ! rpm -q "$package_name" >/dev/null 2>&1; then
+        log "Installation du paquet $package_name."
+        dnf install -y "$package_name" || fail "Échec de l'installation de $package_name."
+    fi
+}
+
+disable_if_present() {
+    local unit="$1"
+    if systemctl cat "$unit" >/dev/null 2>&1; then
+        systemctl disable --now "$unit" || report_error "Impossible de désactiver $unit."
+    else
+        log "Unité absente, rien à désactiver : $unit."
+    fi
+}
+
+if [[ ! -e "$MARKER" ]]; then
+    case "$virt" in
+        vmware)
+            install_if_missing open-vm-tools-desktop
+            ;;
+        kvm|qemu)
+            install_if_missing qemu-guest-agent
+            ;;
+        oracle)
+            install_if_missing virtualbox-guest-additions
+            ;;
+        none)
+            log "PC physique détecté : aucun outil invité de virtualisation à installer."
+            ;;
+        *)
+            log "Environnement virtuel non pris en charge ($virt) : aucun paquet installé."
+            ;;
+    esac
+
+    install -d -m 0755 "$(dirname "$MARKER")"
+    touch "$MARKER" || fail "Impossible de créer le marqueur $MARKER."
+fi
+
+case "$virt" in
+    vmware)
+        disable_if_present qemu-guest-agent.service
+        disable_if_present vboxservice.service
+        systemctl enable --now vmtoolsd.service || report_error "Impossible d'activer vmtoolsd.service."
+        ;;
+    kvm|qemu)
+        disable_if_present vmtoolsd.service
+        disable_if_present vboxservice.service
+        systemctl enable --now qemu-guest-agent.service || report_error "Impossible d'activer qemu-guest-agent.service."
+        ;;
+    oracle)
+        disable_if_present vmtoolsd.service
+        disable_if_present qemu-guest-agent.service
+        if systemctl cat vboxservice.service >/dev/null 2>&1; then
+            systemctl enable --now vboxservice.service || report_error "Impossible d'activer vboxservice.service."
+        else
+            log "Unité VirtualBox absente après installation du paquet."
+        fi
+        ;;
+    none)
+        disable_if_present vmtoolsd.service
+        disable_if_present qemu-guest-agent.service
+        disable_if_present vboxservice.service
+        ;;
+    *)
+        log "Aucune modification des services de virtualisation pour $virt."
+        ;;
+esac
+log "Profil de virtualisation appliqué : $virt."
+
+battery_present=false
+for battery in /sys/class/power_supply/BAT*; do
+    if [[ -d "$battery" ]]; then
+        battery_present=true
+        break
+    fi
+done
+
+chassis=""
+if command -v hostnamectl >/dev/null 2>&1; then
+    chassis="$(hostnamectl chassis 2>/dev/null || true)"
+fi
+chassis="${chassis,,}"
+
+if [[ "$battery_present" == true || "$chassis" =~ laptop|notebook|convertible|tablet|handset ]]; then
+    power_profile=balanced
+    log "PC portable détecté."
+else
+    power_profile=performance
+    log "PC fixe détecté."
+fi
+
+if ! command -v powerprofilesctl >/dev/null 2>&1; then
+    report_error "powerprofilesctl est absent ; profil $power_profile non appliqué."
+elif ! systemctl enable --now power-profiles-daemon.service; then
+    report_error "impossible d'activer power-profiles-daemon.service."
+elif ! powerprofilesctl set "$power_profile"; then
+    report_error "impossible d'appliquer le profil $power_profile."
+fi
+
+if [[ "$power_profile" == balanced ]]; then
+    install -d -m 0755 /etc/xdg
+    cat > /etc/xdg/kcminputrc <<'EOF'
+[Libinput][Touchpad]
+TapToClick=true
+EOF
+
+    install -d -m 0755 /etc/X11/xorg.conf.d
+    cat > /etc/X11/xorg.conf.d/30-onyxos-touchpad.conf <<'EOF'
+Section "InputClass"
+    Identifier "OnyxOS touchpad tapping"
+    MatchIsTouchpad "on"
+    Driver "libinput"
+    Option "Tapping" "on"
+EndSection
+EOF
+fi
+log "Profil d'alimentation demandé : $power_profile."
+
+bluetooth_present=false
+pci_devices=""
+if [[ -d /sys/class/bluetooth ]] && compgen -G '/sys/class/bluetooth/hci*' >/dev/null; then
+    bluetooth_present=true
+fi
+if command -v lsusb >/dev/null 2>&1; then
+    if ! usb_devices="$(lsusb)"; then
+        report_error "Impossible d'interroger les périphériques USB."
+        usb_devices=""
+    fi
+    if grep -qi bluetooth <<< "$usb_devices"; then
+        bluetooth_present=true
+    fi
+else
+    report_error "lsusb est absent ; détection USB Bluetooth indisponible."
+fi
+if command -v lspci >/dev/null 2>&1; then
+    if ! pci_devices="$(lspci)"; then
+        report_error "Impossible d'interroger les périphériques PCI."
+        pci_devices=""
+    fi
+    if grep -qi bluetooth <<< "$pci_devices"; then
+        bluetooth_present=true
+    fi
+else
+    report_error "lspci est absent ; détection PCI Bluetooth/GPU indisponible."
+fi
+
+if [[ "$bluetooth_present" == true ]]; then
+    if systemctl enable --now bluetooth.service; then
+        log "Adaptateur Bluetooth détecté et service activé."
+    else
+        report_error "Impossible d'activer bluetooth.service."
+    fi
+else
+    if systemctl disable --now bluetooth.service; then
+        log "Aucun adaptateur Bluetooth détecté ; service désactivé."
+    else
+        report_error "Impossible de désactiver bluetooth.service."
+    fi
+fi
+
+if ! rota_values="$(lsblk -d -n -o ROTA)"; then
+    report_error "Impossible d'interroger les disques avec lsblk."
+    rota_values=""
+fi
+if grep -qx '0' <<< "$rota_values"; then
+    if systemctl enable --now fstrim.timer; then
+        log "Stockage SSD/NVMe détecté ; fstrim.timer activé."
+    else
+        report_error "Impossible d'activer fstrim.timer."
+    fi
+elif [[ -n "$rota_values" ]] && ! grep -qv '^1$' <<< "$rota_values"; then
+    if systemctl disable --now fstrim.timer; then
+        log "Disques mécaniques uniquement ; fstrim.timer désactivé."
+    else
+        report_error "Impossible de désactiver fstrim.timer."
+    fi
+else
+    log "Type de stockage indéterminé ; état de fstrim.timer conservé."
+fi
+
+gpu_devices="$(grep -iE 'vga|3d' <<< "$pci_devices" || true)"
+gpu_driver=""
+if grep -qiE 'advanced micro devices|amd|ati technologies' <<< "$gpu_devices"; then
+    gpu_driver=radeonsi
+elif grep -qi intel <<< "$gpu_devices"; then
+    gpu_driver=iHD
+elif grep -qi nvidia <<< "$gpu_devices"; then
+    gpu_driver=nvidia
+fi
+
+if [[ -n "$gpu_driver" ]]; then
+    install -d -m 0755 /etc/profile.d
+    printf 'export LIBVA_DRIVER_NAME=%s\n' "$gpu_driver" > /etc/profile.d/onyxos-gpu.sh
+    chmod 0644 /etc/profile.d/onyxos-gpu.sh
+    log "Pilote VA-API configuré : $gpu_driver."
+else
+    rm -f /etc/profile.d/onyxos-gpu.sh
+    log "Aucun GPU AMD, Intel ou NVIDIA identifié ; sélection VA-API automatique."
+fi
+
+if (( ERRORS > 0 )); then
+    fail "$ERRORS erreur(s) pendant l'application des profils matériels."
+fi

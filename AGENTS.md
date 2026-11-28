@@ -1,0 +1,142 @@
+# AGENTS.md — OnyxOS 2.10 (Plasma Edition)
+
+> Contexte et règles d'or du projet pour toutes les sessions.
+> **À lire impérativement avant toute modification.** Dernière mise à jour : 2026-11-28
+> (version de référence : v2.10 — Détection matérielle automatique, profils de performances, KDE fluide et site vitrine GitHub Pages).
+> En cas de doute technique sur Fedora 45, KDE Plasma 6, Plymouth, Anaconda WebUI ou Wine, utiliser le navigateur web / la recherche web pour vérifier la documentation officielle.
+
+---
+
+## 0. Règles d'or (non négociables)
+
+1. **Ne jamais supprimer ni écraser**
+   `Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso` : c'est l'ISO source officielle en local.
+2. **Compilation exclusive dans le cloud via GitHub Actions** :
+   Le workflow `.github/workflows/build-onyxos-iso.yml` compile automatiquement
+   l'ISO à chaque push sur `main` et publie la release multi-volumes.
+   **Ne jamais lancer la compilation de l'ISO sur la machine locale.**
+3. **Incrémentation automatique obligatoire de version, sauf échec du build CI** :
+   Pour toute modification ou nouvelle fonctionnalité, l'agent **doit impérativement incrémenter**
+   le numéro de version d'OnyxOS et le synchroniser dans :
+   - `AGENTS.md`
+   - `config/os-release`
+   - `rebuild-live-iso.sh`
+   - `.github/workflows/build-onyxos-iso.yml`
+   - Le message de commit Git
+   **NE JAMAIS incrémenter ni changer le numéro de version uniquement lorsqu'on corrige un échec du build GitHub Actions.**
+   Dans ce cas précis, conserver exactement la version existante. Pour toute autre modification,
+   correction ou fonctionnalité, incrémenter normalement la version.
+4. **Zéro Fedora visible** dans l'interface utilisateur : GRUB, Plymouth, écran de
+   login, bureau KDE, `os-release`, logos, hostname.
+5. **Mises à jour DNF5 sans blocage (zéro exclude)** :
+   Ne plus utiliser de directive `exclude=` sur `fedora-release*` ou `fedora-logos*` qui
+   bloque les dépendances. Utiliser le hook DNF5 automatique
+   `/etc/dnf/libdnf5-plugins/actions.d/onyxos-rebrand.actions` qui laisse passer
+   100 % des mises à jour officielles Fedora et réapplique l'identité OnyxOS
+   automatiquement après chaque transaction.
+6. **Esthétique Obsidian Matte & Electric Violet (SANS FLOU)** :
+   Zéro effet de flou KWin (`blurEnabled=false`, `contrastEnabled=false`). Thème
+   sombre mat net `#0F0D18` avec fenêtres natives `Breeze` sans bordures latérales (`BorderSize=None`),
+   barre unique flottante en bas (44 px), icônes `Papirus-Dark` teintées en violet
+   et logo cubique vectoriel OnyxOS.
+7. **Fichiers Linux en LF** (surtout `.sh`, `.plymouth`, `.desktop`, `.qml`, `.yml`).
+   Un CRLF dans un script ou fichier de configuration casse les services sous Linux.
+8. **Scellage ISO compact (~3,5 Go) & Compression rapide (zstd,15)** :
+   `mkfs.erofs` utilise `-z zstd,15` pour un build ultra-rapide (~5 min).
+   Le rootfs temporaire décompressé est immédiatement supprimé dès que `squashfs.img`
+   est généré pour garantir +15 Go d'espace libre sur le runner avant scellage.
+   Scellage via `xorriso -as mkisofs` avec double boot El Torito BIOS + UEFI partition 2.
+9. **Découpage des Releases < 2 Go** :
+   Les assets GitHub Releases sont limités à 2 Go. L'ISO est découpée avec
+   `zip -0 -s 1900m OnyxOS-2.10-live-x86_64.zip OnyxOS-2.10-live-x86_64.iso`
+   (mode store -0 instantané, car déjà compressée en zstd,15).
+10. **Ne pas bloquer `override_install_langs`** dans `dnf.conf` : les
+    utilisateurs doivent pouvoir installer d'autres langues via dnf.
+
+---
+
+## 1. Identité du système
+
+- **Nom** : OnyxOS 2.10
+- **Édition** : Plasma Edition (KDE Plasma 6, Wayland)
+- **Base** : Fedora KDE Desktop Live 45, noyau `7.2.11-300.fc45.x86_64`
+- **Dépôt GitHub public** : `https://github.com/Gael66666/Onyxos`
+- **Dépôt DNF GitHub** : `https://gael66666.github.io/Onyxos/repo-updates/`
+- **Palette v2.3** :
+  - Deep Black `#0B0A10`
+  - Obsidian Matte `#0F0D18` (opaque, net)
+  - Anthracite `#151320`
+  - Electric Violet `#8B5CF6`
+  - Vivid Purple `#A855F7`
+  - Lavender White `#EDE9FE`
+- **Touches de branding** :
+  - `/usr/lib/os-release` + `/etc/os-release` (symlink)
+  - `/etc/system-release` → `onyxos-release`, `/etc/redhat-release`
+  - `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/hostname`
+  - GRUB (`OnyxOS 2.10 (Plasma Edition)`, classe `onyxos`)
+  - Plymouth `onyxos` + logos OnyxOS dans `spinner`/`bgrt`/`system-logo-white.png` (boot & extinction)
+  - SDDM épuré sans flou (`OnyxSDDM` / `onyxos`)
+  - Décoration de fenêtres native `Breeze` noire sans bordures latérales
+  - Thème Plasma `OnyxTheme` (noir mat `#0F0D18`, bordures violettes)
+  - Barre unique flottante en bas (44 px) avec logo cubique OnyxOS, applications centrées et horloge à droite
+  - Pack d'icônes `OnyxIcons` (enfant de `Papirus-Dark` teinté `violet`)
+  - Konsole noir mat `#0D0B14` sans flou avec police `JetBrains Mono`
+  - Raccourcis globaux `Meta+E` (Dolphin), `Meta+V` (Klipper), `Meta+Shift+S` (Spectacle) + Timeshift
+  - Suppression des logos Fedora dans Cockpit & Anaconda WebUI
+  - Locale `fr_FR.UTF-8`, clavier AZERTY (`/etc/vconsole.conf`, `kxkbrc`)
+
+---
+
+## 2. Performances & Quotidien
+
+- **Noyau & Ordonnancement** : `preempt=full`, sysctl `vm.swappiness=10`, `vm.max_map_count=2147483642`, congestion TCP `bbr`
+- **Swap & Démarrage** : `zram-generator` en `zstd`, `fstrim.timer` activé uniquement sur SSD/NVMe
+- **Réseau & Sécurité** : DNS chiffré Cloudflare / Quad9 dans `systemd-resolved`, `firewalld` activé
+- **Bluetooth & Écran** : service Bluetooth adapté au matériel détecté, Night Color activé
+- **Détection matérielle** : service `onyxos-hw-detect` pour les outils invités, profils portables/fixes,
+  Bluetooth, SSD/HDD et pilote VA-API. Les installations sont protégées par
+  `/var/lib/onyxos-hw-configured`, mais les profils sont recalculés à chaque démarrage.
+- **Fluidité KDE** : Baloo désactivé et animations accélérées (`AnimationDurationFactor=0.5`).
+- **Multimédia** : Dépôts RPM Fusion Free & Nonfree activés, codecs `ffmpeg` / GStreamer / VA-API complets
+- **Jeux & Windows** : Wine, Winetricks, Gamemode, Vulkan et association automatique `.exe`
+- **Applications** : Flathub préconfiguré pour KDE Discover, KDE Connect, Spectacle, Ark + p7zip/unrar
+
+---
+
+## 3. Environnement de build
+
+### CI/CD Cloud (Recommandé)
+- **GitHub Actions** : Runner `ubuntu-latest`.
+- **Workflow** : `.github/workflows/build-onyxos-iso.yml`.
+- Télécharge l'ISO source officielle Fedora 45 KDE Live, libère > 35 Go sur le runner,
+  exécute `rebuild-live-iso.sh` (compression zstd 15 en ~5 min, suppression immédiate
+  du rootfs décompressé), découpe avec `zip -0 -s 1900m` et publie sur GitHub Releases
+  sous le tag `v2.10-latest`.
+
+---
+
+## 4. Architecture actuelle
+
+| Fichier | Rôle |
+|---|---|
+| `.github/workflows/build-onyxos-iso.yml` | **CI/CD Cloud** : compile l'ISO à chaque push `main`, découpe en volumes ZIP < 2 Go et publie sur GitHub Releases (`v2.10-latest`). |
+| `index.html` | **Site vitrine GitHub Pages** : présentation d'OnyxOS et téléchargement dynamique des releases. |
+| `rebuild-live-iso.sh` | **Cœur du build v2.10** : identité, détection matérielle au démarrage, optimisations KDE, Wine 32/64-bit, EROFS zstd,15 et scellage compact. |
+| `assets/generate_assets.py` | Générateur d'assets : logos cubiques SVG/PNG transparents, wallpapers abstraits, Plymouth, SDDM, **OnyxTheme**. |
+| `scripts/build-update-rpm.sh` | Crée `onyxos-release-<VER>.rpm` avec le hook DNF5 transparent et régénère `repo-updates/repodata/`. |
+| `config/os-release` | Identité système (`VERSION="2.10"`). |
+| `scripts/onyxos-hw-detect` | Détection matérielle exécutée à chaque démarrage de l'ISO installée. |
+| `scripts/onyxos-hw-detect.service` | Unité systemd de détection matérielle, après `network-online.target`. |
+| `theme/OnyxDark.colors` | Schéma de couleurs KDE sombre. |
+| `theme/OnyxKonsole.colorscheme` | Schéma Konsole noir mat `#0D0B14` sans flou. |
+| `assets/plasma/desktoptheme/OnyxTheme/` | Thème de bureau Plasma 6 Obsidian Matte net sans flou. |
+| `repo-updates/` | Dépôt DNF GitHub officiel (RPMs + repodata/). |
+
+---
+
+## 5. Checklist avant tout push
+
+1. `bash -n rebuild-live-iso.sh` et vérification de la syntaxe du workflow YAML.
+2. Vérifier que la version est synchronisée (`v2.10` appliquée) ; ne pas l'incrémenter pour une correction limitée à un échec de build Actions.
+3. `git status` propre, commit avec mention explicite de la version (`fix(v2.10): ...`).
+4. `git push origin main` (déclenche automatiquement le runner GitHub Actions).

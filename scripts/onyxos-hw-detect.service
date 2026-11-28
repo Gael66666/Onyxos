@@ -1,0 +1,12 @@
+[Unit]
+Description=OnyxOS hardware profile detection
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/onyxos-hw-detect
+TimeoutStartSec=15min
+
+[Install]
+WantedBy=multi-user.target
