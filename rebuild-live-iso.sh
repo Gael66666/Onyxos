@@ -1,18 +1,19 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS 2.10 (Plasma Edition) - Live ISO builder
+# OnyxOS 2.11 (Plasma Edition) - Live ISO builder
 #
-# Nouveautés v2.10 :
+# Nouveautés v2.11 :
 #   * Synchronisation multilib x86_64/i686 avant installation Wine 32-bit
 #   * Hook DNF5 5 champs (post_transaction::::/usr/local/bin/onyxos-rebrand-hook)
 #   * Barre unique moderne en bas (44 px, flottante), Papirus-Dark Violet, Breeze noir
+#   * Upload ISO complet vers Hugging Face, EROFS multi-coeurs et nettoyage allégé
 #   * Wine complet 64-bit + 32-bit i686 vérifié, Timeshift & logos Fedora supprimés
 # ==============================================================================
 set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_ISO="$BASE_DIR/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso"
-OUTPUT_NAME="OnyxOS-2.10-live-x86_64.iso"
+OUTPUT_NAME="OnyxOS-2.11-live-x86_64.iso"
 OUTPUT_ISO="$BASE_DIR/$OUTPUT_NAME"
 BUILD_DIR="${ONYXOS_BUILD_DIR:-/var/tmp/onyxos-live-build}"
 ISO_TREE="$BUILD_DIR/iso"
@@ -153,22 +154,22 @@ KVER="$(ls -1 "$ROOT_TREE/lib/modules" 2>/dev/null | sort -V | tail -n1 || true)
 log "Noyau cible : $KVER"
 
 # ==============================================================================
-# 3. Identité système OnyxOS 2.10
+# 3. Identité système OnyxOS 2.11
 # ==============================================================================
-log "Étape 3/9 : identité système OnyxOS 2.10"
+log "Étape 3/9 : identité système OnyxOS 2.11"
 install -Dm644 "$BASE_DIR/config/os-release" "$ROOT_TREE/usr/lib/os-release"
 rm -f "$ROOT_TREE/etc/os-release"
 ln -s ../usr/lib/os-release "$ROOT_TREE/etc/os-release"
 
-printf 'OnyxOS release 2.10 (Obsidian)\n' > "$ROOT_TREE/etc/onyxos-release"
+printf 'OnyxOS release 2.11 (Obsidian)\n' > "$ROOT_TREE/etc/onyxos-release"
 rm -f "$ROOT_TREE/etc/fedora-release" "$ROOT_TREE/etc/system-release" \
       "$ROOT_TREE/etc/redhat-release" "$ROOT_TREE/usr/lib/fedora-release"
 ln -s onyxos-release "$ROOT_TREE/etc/system-release"
 ln -s onyxos-release "$ROOT_TREE/etc/redhat-release"
 
-printf 'OnyxOS 2.10 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
-printf 'OnyxOS 2.10 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
-printf 'Bienvenue sur OnyxOS 2.10 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
+printf 'OnyxOS 2.11 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
+printf 'OnyxOS 2.11 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
+printf 'Bienvenue sur OnyxOS 2.11 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
 find "$ROOT_TREE/etc/motd.d" -type f -delete 2>/dev/null || true
 printf 'onyxos\n' > "$ROOT_TREE/etc/hostname"
 install -Dm644 "$BASE_DIR/config/kcm-about-distrorc" "$ROOT_TREE/etc/xdg/kcm-about-distrorc"
@@ -182,7 +183,7 @@ rm -f "$ROOT_TREE"/etc/ssh/ssh_host_* 2>/dev/null || true
 
 sed -i 's/hostnamectl set-hostname "localhost-live"/hostnamectl set-hostname "onyxos"/' \
     "$ROOT_TREE/usr/libexec/livesys/livesys-main" 2>/dev/null || true
-ok "Identité système OnyxOS 2.10 appliquée."
+ok "Identité système OnyxOS 2.11 appliquée."
 
 # ==============================================================================
 # 4. Locale & clavier français
@@ -640,7 +641,7 @@ chroot "$ROOT_TREE" /usr/bin/plymouth-set-default-theme onyxos
 
 # Initramfs (reconstruit après le changement de thème Plymouth pour l'extinction et le démarrage)
 cp -f "$ISO_TREE/boot/x86_64/loader/initrd" "$ROOT_TREE/var/tmp/onyxos-orig-initrd"
-chroot "$ROOT_TREE" /usr/bin/dracut -f --no-hostonly \
+chroot "$ROOT_TREE" /usr/bin/dracut -f --no-hostonly --zstd \
     --add "dmsquash-live plymouth systemd" \
     "/var/tmp/onyxos-initramfs.img" "$KVER"
 [[ -s "$ROOT_TREE/var/tmp/onyxos-initramfs.img" ]] || die "dracut n'a pas produit d'initramfs."
@@ -678,10 +679,10 @@ cat > "$ROOT_TREE/usr/local/bin/onyxos-rebrand-hook" <<'EOF'
 # Hook OnyxOS post-transaction DNF5
 [ -f /usr/lib/os-release ] && sed -i \
     -e 's/^NAME=.*/NAME="OnyxOS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 2.10 (Obsidian Matte)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 2.11 (Obsidian Matte)"/' \
     -e 's/^ID=.*/ID=onyxos/' \
-    -e 's/^VERSION=.*/VERSION="2.10"/' \
-    -e 's/^VERSION_ID=.*/VERSION_ID="2.10"/' \
+    -e 's/^VERSION=.*/VERSION="2.11"/' \
+    -e 's/^VERSION_ID=.*/VERSION_ID="2.11"/' \
     /usr/lib/os-release 2>/dev/null || true
 [ -L /etc/os-release ] || ln -sf ../usr/lib/os-release /etc/os-release 2>/dev/null || true
 [ -f /etc/hostname ] || echo "onyxos" > /etc/hostname
@@ -733,13 +734,17 @@ vm.swappiness = 10
 vm.vfs_cache_pressure = 50
 vm.dirty_ratio = 10
 vm.dirty_background_ratio = 5
-vm.max_map_count = 2147483642
 net.core.default_qdisc = fq
 net.ipv4.tcp_congestion_control = bbr
 net.core.rmem_default = 262144
 net.core.wmem_default = 262144
 kernel.sched_latency_ns = 4000000
 kernel.sched_min_granularity_ns = 500000
+EOF
+
+cat > "$ROOT_TREE/etc/sysctl.d/99-onyxos-gaming.conf" <<'EOF'
+# Mémoire virtuelle nécessaire aux jeux volumineux sous Wine et Steam
+vm.max_map_count = 2147483642
 EOF
 
 # --- DNS rapide Cloudflare / Quad9 dans systemd-resolved ---
@@ -797,12 +802,12 @@ done
 mount_chroot
 chroot "$ROOT_TREE" bash -c "
     set -e
-    dnf install -y --nogpgcheck --skip-unavailable \
+    dnf install -y --nogpgcheck --skip-unavailable --nodocs \
         --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm \
         https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm || true
 
-    dnf install -y --nogpgcheck --allowerasing --skip-unavailable \
+    dnf install -y --nogpgcheck --allowerasing --skip-unavailable --nodocs \
         --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         ffmpeg gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly mesa-va-drivers \
         usbutils pciutils \
@@ -819,7 +824,7 @@ chroot "$ROOT_TREE" bash -c "
         glibc libgcc libstdc++ freetype gnutls mesa-dri-drivers mesa-vulkan-drivers pipewire-alsa
 
     # Pile Wine complète 64-bit + 32-bit i686
-    dnf install -y --nogpgcheck --allowerasing --skip-unavailable \
+    dnf install -y --nogpgcheck --allowerasing --skip-unavailable --nodocs \
         --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         wine wine-core wine-common wine-desktop wine-core.i686 \
         wine-mono mingw32-wine-gecko mingw64-wine-gecko winetricks \
@@ -936,7 +941,7 @@ cat > "$FIREFOX_DEFAULTS/onyxos.js" <<'EOF'
 pref("browser.bookmarks.restore_default_bookmarks", false);
 pref("browser.bookmarks.addedImportButton", true);
 pref("distribution.id", "OnyxOS");
-pref("distribution.version", "2.10");
+pref("distribution.version", "2.11");
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
@@ -952,28 +957,23 @@ pref("toolkit.telemetry.archive.enabled", false);
 pref("browser.discovery.enabled", false);
 EOF
 
-# Allègement documentation non essentielle
-find "$ROOT_TREE/usr/share/doc" -mindepth 2 \
-    \( -name 'COPYING' -o -name 'LICENSE' -o -name 'copyright' \) -prune \
-    -o -type f -delete 2>/dev/null || true
-find "$ROOT_TREE/usr/share/man" -mindepth 1 -maxdepth 1 -type d \
-    ! -name 'man1' ! -name 'man5' ! -name 'fr' ! -name 'fr_FR' \
-    -exec rm -rf {} + 2>/dev/null || true
-find "$ROOT_TREE/usr/share/locale" -mindepth 1 -maxdepth 1 -type d \
-    ! -name 'fr' ! -name 'fr_FR' ! -name 'en' ! -name 'en_US' \
+# Allègement de l'image avant reconstruction EROFS
+rm -rf "$ROOT_TREE"/var/cache/* "$ROOT_TREE"/usr/share/doc/* "$ROOT_TREE"/usr/share/man/* 2>/dev/null || true
+find "$ROOT_TREE/usr/share/locale" -mindepth 1 -maxdepth 1 \
+    ! -name 'fr*' ! -name 'en*' ! -name 'locale.alias' \
     -exec rm -rf {} + 2>/dev/null || true
 
 ok "Optimisations système et multimédia appliquées."
 
 # ==============================================================================
-# 8. Reconstruction EROFS en ZSTD,15 & Libération immédiate d'espace disque
+# 8. Reconstruction EROFS multi-coeurs en ZSTD,6 & Libération immédiate d'espace disque
 # ==============================================================================
-log "Étape 8/9 : reconstruction EROFS rapide (zstd,15)"
+log "Étape 8/9 : reconstruction EROFS multi-coeurs (zstd,6)"
 rm -f "$ISO_TREE/LiveOS/squashfs.img"
 CONTEXTS="$ROOT_TREE/etc/selinux/targeted/contexts/files/file_contexts"
 
 build_erofs() {
-    mkfs.erofs -z zstd,15 -L OnyxOS-Live "$@" \
+    mkfs.erofs -T0 -z zstd,6 -C 65536 -L OnyxOS-Live "$@" \
         "$ISO_TREE/LiveOS/squashfs.img" "$ROOT_TREE"
 }
 
@@ -987,7 +987,7 @@ else
     build_erofs
 fi
 [[ -s "$ISO_TREE/LiveOS/squashfs.img" ]] || die "squashfs non généré."
-ok "Système live reconstruit ($(du -h "$ISO_TREE/LiveOS/squashfs.img" | cut -f1)) — zstd,15."
+ok "Système live reconstruit ($(du -h "$ISO_TREE/LiveOS/squashfs.img" | cut -f1)) — zstd,6 multi-coeurs."
 
 # LIBÉRATION IMMÉDIATE DU ROOTFS POUR LE SCELLAGE ISO
 log "Libération de l'espace disque : suppression du rootfs temporaire"
@@ -1005,7 +1005,7 @@ GRUB_CONFIG="$ISO_TREE/boot/grub2/grub.cfg"
 
 sed -i \
     -e 's/^set default="1"/set default="0"/' \
-    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 2.10 (Plasma Edition)/g' \
+    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 2.11 (Plasma Edition)/g' \
     -e 's/Fedora-KDE-Live-45/ONYXOS_KDE_LIVE/g' \
     -e 's/--class fedora/--class onyxos/g' \
     "$GRUB_CONFIG"
@@ -1062,7 +1062,7 @@ ok "ISO finale : $OUTPUT_ISO ($(du -h "$OUTPUT_ISO" | cut -f1))"
 ok "SHA256 : $(cut -d' ' -f1 "$OUTPUT_NAME.sha256")"
 
 printf '\n%b==========================================================%b\n' "$GREEN" "$RESET"
-printf '%b      ONYXOS 2.10 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
+printf '%b      ONYXOS 2.11 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
 printf '%b==========================================================%b\n' "$GREEN" "$RESET"
 
 umount_chroot

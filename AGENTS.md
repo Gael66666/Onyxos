@@ -1,8 +1,8 @@
-# AGENTS.md — OnyxOS 2.10 (Plasma Edition)
+# AGENTS.md — OnyxOS 2.11 (Plasma Edition)
 
 > Contexte et règles d'or du projet pour toutes les sessions.
-> **À lire impérativement avant toute modification.** Dernière mise à jour : 2026-11-28
-> (version de référence : v2.10 — Détection matérielle automatique, profils de performances, KDE fluide et site vitrine GitHub Pages).
+> **À lire impérativement avant toute modification.** Dernière mise à jour : 2026-11-29
+> (version de référence : v2.11 — ISO Hugging Face en téléchargement direct, EROFS multi-coeurs, profils de performances et site vitrine GitHub Pages).
 > En cas de doute technique sur Fedora 45, KDE Plasma 6, Plymouth, Anaconda WebUI ou Wine, utiliser le navigateur web / la recherche web pour vérifier la documentation officielle.
 
 ---
@@ -41,15 +41,16 @@
    et logo cubique vectoriel OnyxOS.
 7. **Fichiers Linux en LF** (surtout `.sh`, `.plymouth`, `.desktop`, `.qml`, `.yml`).
    Un CRLF dans un script ou fichier de configuration casse les services sous Linux.
-8. **Scellage ISO compact (~3,5 Go) & Compression rapide (zstd,15)** :
-   `mkfs.erofs` utilise `-z zstd,15` pour un build ultra-rapide (~5 min).
+8. **Scellage ISO compact & Compression rapide (EROFS Zstd multi-coeurs)** :
+   `mkfs.erofs` utilise `-T0 -z zstd,6 -C 65536` et dracut `--zstd`.
+   Les caches, documents, manpages et langues inutiles sont supprimés avant le scellage.
    Le rootfs temporaire décompressé est immédiatement supprimé dès que `squashfs.img`
    est généré pour garantir +15 Go d'espace libre sur le runner avant scellage.
    Scellage via `xorriso -as mkisofs` avec double boot El Torito BIOS + UEFI partition 2.
 9. **Découpage des Releases < 2 Go** :
    Les assets GitHub Releases sont limités à 2 Go. L'ISO est découpée avec
-   `zip -0 -s 1900m OnyxOS-2.10-live-x86_64.zip OnyxOS-2.10-live-x86_64.iso`
-   (mode store -0 instantané, car déjà compressée en zstd,15).
+   `zip -0 -s 1900m OnyxOS-2.11-live-x86_64.zip OnyxOS-2.11-live-x86_64.iso`
+   (mode store -0 instantané, car déjà compressée en zstd).
 10. **Ne pas bloquer `override_install_langs`** dans `dnf.conf` : les
     utilisateurs doivent pouvoir installer d'autres langues via dnf.
 
@@ -57,7 +58,7 @@
 
 ## 1. Identité du système
 
-- **Nom** : OnyxOS 2.10
+- **Nom** : OnyxOS 2.11
 - **Édition** : Plasma Edition (KDE Plasma 6, Wayland)
 - **Base** : Fedora KDE Desktop Live 45, noyau `7.2.11-300.fc45.x86_64`
 - **Dépôt GitHub public** : `https://github.com/Gael66666/Onyxos`
@@ -73,7 +74,7 @@
   - `/usr/lib/os-release` + `/etc/os-release` (symlink)
   - `/etc/system-release` → `onyxos-release`, `/etc/redhat-release`
   - `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/hostname`
-  - GRUB (`OnyxOS 2.10 (Plasma Edition)`, classe `onyxos`)
+  - GRUB (`OnyxOS 2.11 (Plasma Edition)`, classe `onyxos`)
   - Plymouth `onyxos` + logos OnyxOS dans `spinner`/`bgrt`/`system-logo-white.png` (boot & extinction)
   - SDDM épuré sans flou (`OnyxSDDM` / `onyxos`)
   - Décoration de fenêtres native `Breeze` noire sans bordures latérales
@@ -89,7 +90,7 @@
 
 ## 2. Performances & Quotidien
 
-- **Noyau & Ordonnancement** : `preempt=full`, sysctl `vm.swappiness=10`, `vm.max_map_count=2147483642`, congestion TCP `bbr`
+- **Noyau & Ordonnancement** : `preempt=full`, sysctl `vm.swappiness=10`, congestion TCP `bbr`
 - **Swap & Démarrage** : `zram-generator` en `zstd`, `fstrim.timer` activé uniquement sur SSD/NVMe
 - **Réseau & Sécurité** : DNS chiffré Cloudflare / Quad9 dans `systemd-resolved`, `firewalld` activé
 - **Bluetooth & Écran** : service Bluetooth adapté au matériel détecté, Night Color activé
@@ -99,7 +100,8 @@
 - **Fluidité KDE** : Baloo désactivé et animations accélérées (`AnimationDurationFactor=0.5`).
 - **Multimédia** : Dépôts RPM Fusion Free & Nonfree activés, codecs `ffmpeg` / GStreamer / VA-API complets
 - **Jeux & Windows** : Wine, Winetricks, Gamemode, Vulkan et association automatique `.exe`
-- **Applications** : Flathub préconfiguré pour KDE Discover, KDE Connect, Spectacle, Ark + p7zip/unrar
+- **Applications** : Flathub préconfiguré pour KDE Discover, KDE Connect, Spectacle et Ark
+- **Gaming & archives** : `vm.max_map_count=2147483642` dans `99-onyxos-gaming.conf`, GameMode, p7zip-plugins et unrar
 
 ---
 
@@ -109,9 +111,10 @@
 - **GitHub Actions** : Runner `ubuntu-latest`.
 - **Workflow** : `.github/workflows/build-onyxos-iso.yml`.
 - Télécharge l'ISO source officielle Fedora 45 KDE Live, libère > 35 Go sur le runner,
-  exécute `rebuild-live-iso.sh` (compression zstd 15 en ~5 min, suppression immédiate
-  du rootfs décompressé), découpe avec `zip -0 -s 1900m` et publie sur GitHub Releases
-  sous le tag `v2.10-latest`.
+  exécute `rebuild-live-iso.sh` (EROFS `-T0 -z zstd,6 -C 65536`, suppression immédiate
+  du rootfs décompressé), téléverse l'ISO complète et son SHA256 vers Hugging Face
+  (`gael1234/OnyxOS`), puis publie les volumes ZIP de secours sur GitHub Releases
+  sous le tag `v2.11-latest`.
 
 ---
 
@@ -119,12 +122,12 @@
 
 | Fichier | Rôle |
 |---|---|
-| `.github/workflows/build-onyxos-iso.yml` | **CI/CD Cloud** : compile l'ISO à chaque push `main`, découpe en volumes ZIP < 2 Go et publie sur GitHub Releases (`v2.10-latest`). |
-| `index.html` | **Site vitrine GitHub Pages** : présentation d'OnyxOS et téléchargement dynamique des releases. |
-| `rebuild-live-iso.sh` | **Cœur du build v2.10** : identité, détection matérielle au démarrage, optimisations KDE, Wine 32/64-bit, EROFS zstd,15 et scellage compact. |
+| `.github/workflows/build-onyxos-iso.yml` | **CI/CD Cloud** : compile l'ISO, téléverse l'ISO complète vers Hugging Face et publie les volumes de secours sur GitHub Releases (`v2.11-latest`). |
+| `index.html` | **Site vitrine GitHub Pages** : présentation d'OnyxOS, téléchargement direct Hugging Face avec taille/version dynamiques, et liens GitHub de secours. |
+| `rebuild-live-iso.sh` | **Cœur du build v2.11** : identité, détection matérielle, optimisations KDE, Wine 32/64-bit, EROFS Zstd multi-coeurs et scellage compact. |
 | `assets/generate_assets.py` | Générateur d'assets : logos cubiques SVG/PNG transparents, wallpapers abstraits, Plymouth, SDDM, **OnyxTheme**. |
 | `scripts/build-update-rpm.sh` | Crée `onyxos-release-<VER>.rpm` avec le hook DNF5 transparent et régénère `repo-updates/repodata/`. |
-| `config/os-release` | Identité système (`VERSION="2.10"`). |
+| `config/os-release` | Identité système (`VERSION="2.11"`). |
 | `scripts/onyxos-hw-detect` | Détection matérielle exécutée à chaque démarrage de l'ISO installée. |
 | `scripts/onyxos-hw-detect.service` | Unité systemd de détection matérielle, après `network-online.target`. |
 | `theme/OnyxDark.colors` | Schéma de couleurs KDE sombre. |
@@ -137,6 +140,6 @@
 ## 5. Checklist avant tout push
 
 1. `bash -n rebuild-live-iso.sh` et vérification de la syntaxe du workflow YAML.
-2. Vérifier que la version est synchronisée (`v2.10` appliquée) ; ne pas l'incrémenter pour une correction limitée à un échec de build Actions.
-3. `git status` propre, commit avec mention explicite de la version (`fix(v2.10): ...`).
+2. Vérifier que la version est synchronisée (`v2.11` appliquée) ; ne pas l'incrémenter pour une correction limitée à un échec de build Actions.
+3. `git status` propre, commit avec mention explicite de la version (`fix(v2.11): ...`).
 4. `git push origin main` (déclenche automatiquement le runner GitHub Actions).

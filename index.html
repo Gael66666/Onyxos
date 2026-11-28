@@ -202,6 +202,14 @@
       font-size: 0.92rem;
       margin-top: 4px;
     }
+    .direct-download {
+      display: grid;
+      gap: 12px;
+      justify-items: start;
+      padding-bottom: 28px;
+      margin-bottom: 28px;
+      border-bottom: 1px solid var(--border);
+    }
     .assets-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -411,33 +419,39 @@
       <div class="container">
         <div class="section-header">
           <h2>Télécharger OnyxOS</h2>
-          <p>Détection automatique de la dernière version publiée sur GitHub Releases.</p>
+          <p>Téléchargement direct de l'ISO complète, sans archive ni extraction. GitHub Releases reste disponible en secours.</p>
         </div>
 
         <div class="download-card">
-          <div class="release-meta">
-            <div>
-              <div class="release-title" id="release-name">Chargement de la dernière release…</div>
-              <div class="release-sub" id="release-info">Connexion à l'API GitHub en cours</div>
-            </div>
-            <a href="https://github.com/Gael66666/Onyxos/releases/latest" target="_blank" rel="noopener" class="btn btn-outline">
-              Ouvrir sur GitHub Releases
+          <div class="direct-download">
+            <div class="release-title" id="hf-release-name">OnyxOS — ISO complète</div>
+            <div class="release-sub" id="hf-release-info">Récupération de la version et de la taille de l'ISO…</div>
+            <a href="https://huggingface.co/datasets/gael1234/OnyxOS/resolve/main/OnyxOS-latest-x86_64.iso" class="btn btn-primary">
+              Télécharger OnyxOS (.iso complet — 1 clic, sans extraction)
             </a>
           </div>
 
-          <div id="assets-container" class="assets-grid">
+          <div class="release-meta">
+            <div>
+              <div class="release-title" id="release-name">Secours — GitHub Releases</div>
+              <div class="release-sub" id="release-info">Chargement des fichiers de secours…</div>
+            </div>
+          </div>
+
+          <div class="assets-grid" id="assets-container">
             <div class="asset-item">
               <div class="asset-info">
-                <div class="asset-name">Récupération des fichiers…</div>
+                <div class="asset-name">Récupération des fichiers de secours…</div>
                 <div class="asset-size">Veuillez patienter</div>
               </div>
             </div>
           </div>
 
           <div class="extract-note">
-            <strong>Archive multi-volumes (&lt; 2 Go par fichier) :</strong>
-            Téléchargez <strong>tous</strong> les fichiers listés ci-dessus (<code>.z01</code>, <code>.z02</code>…, <code>.zip</code>) dans le même dossier,
-            puis faites un clic droit sur le fichier <code>.zip</code> → <strong>7-Zip</strong> → <strong>Extraire ici</strong> pour reconstituer l'image <code>.iso</code>.
+            <strong>Secours via GitHub Releases (archives multi-volumes) :</strong>
+            Téléchargez tous les fichiers <code>.z01</code>, <code>.z02</code>… et le fichier <code>.zip</code> dans le même dossier,
+            puis extrayez le fichier <code>.zip</code> avec 7-Zip ou WinRAR.
+            <p><a href="https://github.com/Gael66666/Onyxos/releases/latest" target="_blank" rel="noopener" class="btn btn-outline">Ouvrir GitHub Releases (secours)</a></p>
           </div>
         </div>
       </div>
@@ -536,10 +550,14 @@
     (function () {
       const API_URL = "https://api.github.com/repos/Gael66666/Onyxos/releases/latest";
       const RELEASES_FALLBACK = "https://github.com/Gael66666/Onyxos/releases/latest";
+      const HF_API_URL = "https://huggingface.co/api/datasets/gael1234/OnyxOS?blobs=true";
+      const HF_LATEST_ISO = "OnyxOS-latest-x86_64.iso";
 
       const releaseNameEl = document.getElementById("release-name");
       const releaseInfoEl = document.getElementById("release-info");
       const heroVersionEl = document.getElementById("hero-version");
+      const hfReleaseNameEl = document.getElementById("hf-release-name");
+      const hfReleaseInfoEl = document.getElementById("hf-release-info");
       const assetsContainer = document.getElementById("assets-container");
 
       function formatSize(bytes) {
@@ -565,6 +583,33 @@
         });
       }
 
+      fetch(HF_API_URL)
+        .then((res) => {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          return res.json();
+        })
+        .then((data) => {
+          const latestIso = (data.siblings || []).find((file) => file.rfilename === HF_LATEST_ISO);
+          if (!latestIso) throw new Error("Latest ISO not found");
+
+          const bytes = latestIso.size || (latestIso.lfs && latestIso.lfs.size);
+          const versionedIsos = (data.siblings || [])
+            .map((file) => file.rfilename.match(/^OnyxOS-(.+)-live-x86_64\\.iso$/))
+            .filter(Boolean)
+            .map((match) => match[1])
+            .sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
+          const version = versionedIsos[0] || "dernière version";
+          hfReleaseNameEl.textContent = `OnyxOS ${version} — ISO complète`;
+          hfReleaseInfoEl.textContent = Number.isFinite(bytes)
+            ? `Taille : ${formatSize(bytes)} (${bytes.toLocaleString("fr-FR")} octets)`
+            : "Version détectée sur Hugging Face — taille indisponible";
+          heroVersionEl.textContent = `OnyxOS ${version} • Basé sur Fedora 45`;
+        })
+        .catch(() => {
+          hfReleaseNameEl.textContent = "OnyxOS — ISO complète";
+          hfReleaseInfoEl.textContent = "Les métadonnées Hugging Face sont indisponibles ; le téléchargement direct reste accessible.";
+        });
+
       fetch(API_URL)
         .then((res) => {
           if (!res.ok) throw new Error("HTTP " + res.status);
@@ -581,8 +626,6 @@
 
           releaseNameEl.textContent = title;
           releaseInfoEl.textContent = `Tag : ${tag}${published ? " • Publiée le " + published : ""}`;
-          heroVersionEl.textContent = `${title} • Basé sur Fedora 45`;
-
           const assets = sortAssets(data.assets || []);
           if (assets.length === 0) {
             assetsContainer.innerHTML = `

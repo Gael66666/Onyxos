@@ -6,7 +6,14 @@
 *.plymouth text eol=lf
 *.script text eol=lf
 *.desktop text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+*.html text eol=lf
 *.conf text eol=lf
+*.xml text eol=lf
+*.rpm binary
+*.zst binary
 os-release text eol=lf
 kcm-about-distrorc text eol=lf
 *.ps1 text eol=crlf

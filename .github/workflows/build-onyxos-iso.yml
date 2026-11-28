@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build-iso:
-    name: Build OnyxOS 2.10 Live ISO
+    name: Build OnyxOS 2.11 Live ISO
     runs-on: ubuntu-latest
 
     steps:
@@ -84,61 +84,76 @@ jobs:
           chmod 666 OnyxOS-*.iso* 2>/dev/null || true
           echo "Fichiers ISO générés :"
           ls -lh OnyxOS-*.iso*
-          cat OnyxOS-2.10-live-x86_64.iso.sha256
+          cat OnyxOS-2.11-live-x86_64.iso.sha256
+
+      - name: Upload complete ISO to Hugging Face
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+        run: |
+          python3 -m pip install -U "huggingface_hub[cli]"
+          mapfile -t ISO_FILES < <(find . -maxdepth 1 -type f -name 'OnyxOS-*-live-x86_64.iso' -printf '%f\n')
+          if [ "${#ISO_FILES[@]}" -ne 1 ]; then
+            echo "Expected exactly one versioned OnyxOS ISO, found ${#ISO_FILES[@]}." >&2
+            exit 1
+          fi
+          ISO_FILE="${ISO_FILES[0]}"
+          CHECKSUM_FILE="${ISO_FILE}.sha256"
+          test -s "$ISO_FILE"
+          test -s "$CHECKSUM_FILE"
+          cp "$ISO_FILE" OnyxOS-latest-x86_64.iso
+          sha256sum OnyxOS-latest-x86_64.iso > OnyxOS-latest-x86_64.iso.sha256
+          hf upload gael1234/OnyxOS "$ISO_FILE" "$ISO_FILE" --repo-type dataset
+          hf upload gael1234/OnyxOS "$CHECKSUM_FILE" "$CHECKSUM_FILE" --repo-type dataset
+          hf upload gael1234/OnyxOS OnyxOS-latest-x86_64.iso OnyxOS-latest-x86_64.iso --repo-type dataset
+          hf upload gael1234/OnyxOS OnyxOS-latest-x86_64.iso.sha256 OnyxOS-latest-x86_64.iso.sha256 --repo-type dataset
 
       - name: Split ISO into multi-volume ZIP (< 2GB per part)
         run: |
           echo "Découpage de l'ISO en volumes ZIP de 1900 Mo (mode Store -0 instantané)..."
-          zip -0 -s 1900m OnyxOS-2.10-live-x86_64.zip OnyxOS-2.10-live-x86_64.iso
+          zip -0 -s 1900m OnyxOS-2.11-live-x86_64.zip OnyxOS-2.11-live-x86_64.iso
           echo "Volumes créés :"
-          ls -lh OnyxOS-2.10-live-x86_64.z* OnyxOS-2.10-live-x86_64.zip
+          find . -maxdepth 1 -type f \( -name 'OnyxOS-2.11-live-x86_64.z*' -o -name 'OnyxOS-2.11-live-x86_64.zip' \) -print0 | xargs -0 ls -lh
+
+      - name: Generate release notes with exact volume list
+        run: |
+          {
+            cat <<'EOF'
+          ## OnyxOS 2.11 (Plasma Edition) — Release Officielle Cloud
+
+          OnyxOS 2.11 ajoute le téléchargement direct de l'ISO complète via Hugging Face, une compression EROFS multi-coeurs plus rapide, le nettoyage des caches et langues inutiles, ainsi que les optimisations de jeu et outils d'archives.
+
+          ### Téléchargement direct
+          L'ISO complète, son SHA256 et le lien permanent `OnyxOS-latest-x86_64.iso` sont publiés dans [le dépôt Hugging Face](https://huggingface.co/datasets/gael1234/OnyxOS).
+
+          ### Secours — fichiers GitHub Releases multi-volumes
+          Les fichiers ZIP sont découpés en volumes de moins de 2 Go. Téléchargez tous les fichiers listés ci-dessous dans le même dossier.
+
+          **Volumes générés pour cette release :**
+          EOF
+            for part in OnyxOS-2.11-live-x86_64.z[0-9]*; do
+              [ -f "$part" ] && printf -- '- `%s`\n' "$part"
+            done
+            printf -- '- `%s`\n\n' "OnyxOS-2.11-live-x86_64.zip"
+            cat <<'EOF'
+          Sous Windows, ouvrez le fichier `.zip` avec 7-Zip ou WinRAR. Sous Linux/macOS :
+          ```bash
+          zip -s 0 OnyxOS-2.11-live-x86_64.zip --out OnyxOS-2.11-single.zip
+          unzip OnyxOS-2.11-single.zip
+          sha256sum -c OnyxOS-2.11-live-x86_64.iso.sha256
+          ```
+          EOF
+          } > release-notes.md
 
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.10-latest
-          name: "OnyxOS 2.10 (Plasma Edition) Live ISO"
-          body: |
-            ## OnyxOS 2.10 (Plasma Edition) — Release Officielle Cloud
-
-            Bienvenue sur **OnyxOS 2.10** (Plasma Edition) ! Cette version ajoute l'auto-détection matérielle au démarrage (virtualisation, type de machine, Bluetooth, stockage et GPU), désactive l'indexation Baloo et accélère les animations KDE, tout en conservant la barre unique, Papirus-Dark Violet, Wine 32/64-bit et le branding OnyxOS.
-
-            ### ✨ Nouveautés de la v2.10 :
-            - **Détection matérielle intelligente** : outils invités adaptés à VMware, KVM/QEMU et VirtualBox, profils d'alimentation portables/fixes, Bluetooth, SSD/HDD et variable VA-API.
-            - **Fluidité KDE** : indexation Baloo désactivée et facteur d'animation KWin à 0.5.
-            - **Interface KDE Plasma 6 épurée** :
-              - Barre unique moderne en bas (44 px, flottante) avec logo cubique OnyxOS, applications centrées et horloge à droite.
-              - Pack d'icônes **Papirus-Dark** teinté en **violet** + fenêtres Breeze noires (`#0F0D18`) sans bordures latérales.
-              - Fond d'écran abstrait minimaliste noir/violet et raccourcis `Meta+E`, `Meta+V`, `Meta+Shift+S`.
-            - **Compatibilité Windows & Sécurité** :
-              - Pile **Wine 64-bit + 32-bit (i686)** complète et vérifiée dans le chroot + entrée **Configuration Wine**.
-              - **Timeshift** préinstallé pour les instantanés système en 1 clic.
-              - Suppression complète des logos Fedora dans Plymouth (boot & extinction), Cockpit et Anaconda WebUI.
-            - **Mises à jour DNF5 sans blocage & Multimédia** :
-              - `ffmpeg` RPM Fusion, GStreamer, VA-API, `max_parallel_downloads=10`, hook DNF5 transparent et `onyxos-update`.
-
-            ---
-
-            ### 📦 Téléchargement & Extraction de l'ISO :
-            L'image ISO est découpée en volumes multi-parties `< 2 Go` :
-            - `OnyxOS-2.10-live-x86_64.z01`
-            - `OnyxOS-2.10-live-x86_64.zip`
-
-            #### Sous Windows (avec 7-Zip ou WinRAR) :
-            1. Téléchargez tous les fichiers `.z01` et `.zip` dans le **même dossier**.
-            2. Clic droit sur `OnyxOS-2.10-live-x86_64.zip` → **7-Zip** → **Extraire ici**.
-            3. Vous obtenez directement `OnyxOS-2.10-live-x86_64.iso`.
-
-            #### Sous Linux / macOS :
-            ```bash
-            zip -s 0 OnyxOS-2.10-live-x86_64.zip --out OnyxOS-2.10-single.zip
-            unzip OnyxOS-2.10-single.zip
-            sha256sum -c OnyxOS-2.10-live-x86_64.iso.sha256
-            ```
+          tag_name: v2.11-latest
+          name: "OnyxOS 2.11 (Plasma Edition) Live ISO"
+          body_path: release-notes.md
           files: |
-            OnyxOS-2.10-live-x86_64.zip
-            OnyxOS-2.10-live-x86_64.z*
-            OnyxOS-2.10-live-x86_64.iso.sha256
+            OnyxOS-2.11-live-x86_64.zip
+            OnyxOS-2.11-live-x86_64.z[0-9]*
+            OnyxOS-2.11-live-x86_64.iso.sha256
           prerelease: false
           make_latest: true
         env:
