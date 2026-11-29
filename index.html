@@ -355,11 +355,7 @@
   <header>
     <div class="container nav">
       <a href="#" class="brand">
-        <svg width="32" height="32" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <polygon points="128,24 218,76 128,128 38,76" fill="#C084FC"/>
-          <polygon points="38,76 128,128 128,232 38,180" fill="#6D28D9"/>
-          <polygon points="218,76 218,180 128,232 128,128" fill="#8B5CF6"/>
-        </svg>
+        <img src="assets/onyxos-logo.svg" width="32" height="32" alt="" />
         <span>ONYXOS</span>
       </a>
       <nav class="nav-links">
@@ -377,31 +373,10 @@
       <div class="container">
         <div class="badge">
           <span class="badge-dot"></span>
-          <span id="hero-version">OnyxOS Plasma Edition • Basé sur Fedora 45</span>
+          <span id="hero-version">OnyxOS 3.0 • Fedora 45 / KDE Plasma 6</span>
         </div>
 
-        <svg class="hero-logo" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-label="Logo OnyxOS">
-          <defs>
-            <linearGradient id="hTop" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#C084FC"/>
-              <stop offset="100%" stop-color="#8B5CF6"/>
-            </linearGradient>
-            <linearGradient id="hLeft" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#7C3AED"/>
-              <stop offset="100%" stop-color="#4C1D95"/>
-            </linearGradient>
-            <linearGradient id="hRight" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="#A855F7"/>
-              <stop offset="100%" stop-color="#6D28D9"/>
-            </linearGradient>
-          </defs>
-          <g stroke="#EDE9FE" stroke-opacity="0.28" stroke-width="2" stroke-linejoin="round">
-            <polygon points="128,24 218,76 128,128 38,76" fill="url(#hTop)"/>
-            <polygon points="38,76 128,128 128,232 38,180" fill="url(#hLeft)"/>
-            <polygon points="218,76 218,180 128,232 128,128" fill="url(#hRight)"/>
-          </g>
-          <circle cx="128" cy="128" r="8" fill="#EDE9FE"/>
-        </svg>
+        <img class="hero-logo" src="assets/onyxos-logo.svg" alt="Logo OnyxOS, anneau O violet" />
 
         <h1>La puissance Linux, <span>épurée et sans compromis</span></h1>
         <p>
@@ -409,7 +384,7 @@
           une compatibilité native des programmes Windows <code>.exe</code> et des optimisations noyau basse latence.
         </p>
         <div class="hero-actions">
-          <a href="#download" class="btn btn-primary">Télécharger la dernière ISO</a>
+          <a href="#download" class="btn btn-primary">Télécharger OnyxOS 3.0</a>
           <a href="https://github.com/Gael66666/Onyxos" target="_blank" rel="noopener" class="btn btn-outline">Voir sur GitHub</a>
         </div>
       </div>
@@ -426,8 +401,8 @@
           <div class="direct-download">
             <div class="release-title" id="hf-release-name">OnyxOS — ISO complète</div>
             <div class="release-sub" id="hf-release-info">Récupération de la version et de la taille de l'ISO…</div>
-            <a href="https://huggingface.co/datasets/gael1234/OnyxOS/resolve/main/OnyxOS-latest-x86_64.iso" class="btn btn-primary">
-              Télécharger OnyxOS (.iso complet — 1 clic, sans extraction)
+            <a id="hf-download-button" href="https://huggingface.co/datasets/gael1234/OnyxOS/resolve/main/OnyxOS-3.0-live-x86_64.iso" class="btn btn-primary">
+              Télécharger OnyxOS v3.0 (.iso complet — 1 clic)
             </a>
           </div>
 
@@ -480,13 +455,25 @@
           <div class="card">
             <div class="card-icon">⚡</div>
             <h3>Performances Basse Latence</h3>
-            <p>Noyau <code>preempt=full</code>, compression <code>zram</code> en Zstd, congestion réseau TCP <strong>BBR</strong>, DNS chiffré Cloudflare/Quad9 et <code>vm.max_map_count</code> jeu.</p>
+            <p>Compression mémoire <code>zram</code> en Zstd, profil disque adapté au matériel et quelques paramètres mémoire prudents ; les mitigations et l'ordonnanceur du noyau restent actifs par défaut.</p>
           </div>
 
           <div class="card">
             <div class="card-icon">↻</div>
             <h3>Mises à jour DNF5 sans blocage</h3>
             <p>10 téléchargements simultanés et hook DNF5 automatique qui laisse passer 100 % des mises à jour Fedora tout en préservant l'identité OnyxOS.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-icon">◉</div>
+            <h3>Confidentialité</h3>
+            <p>Préférences de télémétrie désactivées et pas de service de collecte ajouté ; les outils de diagnostic et les services matériels utiles sont préservés.</p>
+          </div>
+
+          <div class="card">
+            <div class="card-icon">⌁</div>
+            <h3>Détection matérielle</h3>
+            <p>Détection au démarrage des environnements virtuels, profils d'alimentation, Bluetooth et stockage, avec installation à la demande des outils invités.</p>
           </div>
 
           <div class="card">
@@ -498,7 +485,7 @@
           <div class="card">
             <div class="card-icon">⌨</div>
             <h3>Raccourcis Productifs</h3>
-            <p><code>Meta+E</code> pour Dolphin, <code>Meta+V</code> pour l'historique presse-papiers, <code>Meta+Shift+S</code> pour la capture d'écran Spectacle et clavier AZERTY natif.</p>
+            <p><code>Super+E</code> pour Dolphin, <code>Super+V</code> pour l'historique presse-papiers, <code>Super+Shift+S</code> pour la capture d'écran Spectacle et clavier AZERTY natif.</p>
           </div>
         </div>
       </div>
@@ -514,9 +501,9 @@
         <div class="grid-3">
           <div class="card">
             <span class="step-num">ÉTAPE 01</span>
-            <h3>Reconstituer l'ISO</h3>
-            <p>Placez tous les volumes (<code>.z01</code>, <code>.z02</code>…, <code>.zip</code>) dans un même dossier et extrayez le fichier <code>.zip</code> avec <strong>7-Zip</strong> (Windows) ou via terminal (Linux) :</p>
-            <pre class="cmd">zip -s 0 OnyxOS-*.zip --out full.zip && unzip full.zip</pre>
+            <h3>Télécharger l'ISO</h3>
+            <p>Le bouton principal fournit l'image complète directement. Téléchargez aussi le fichier SHA256 depuis le dépôt Hugging Face pour vérifier l'intégrité.</p>
+            <pre class="cmd">sha256sum -c OnyxOS-3.0-live-x86_64.iso.sha256</pre>
           </div>
 
           <div class="card">
@@ -527,8 +514,8 @@
 
           <div class="card">
             <span class="step-num">ÉTAPE 03</span>
-            <h3>Mettre à jour</h3>
-            <p>Une fois installé, profitez de mises à jour ultra-rapides via <strong>KDE Discover</strong> ou en un mot dans Konsole :</p>
+            <h3>Installer et mettre à jour</h3>
+            <p>Une fois démarré depuis la clé, lancez l'installateur. Après l'installation, utilisez KDE Discover ou la commande :</p>
             <pre class="cmd">onyxos-update</pre>
           </div>
         </div>
@@ -551,13 +538,14 @@
       const API_URL = "https://api.github.com/repos/Gael66666/Onyxos/releases/latest";
       const RELEASES_FALLBACK = "https://github.com/Gael66666/Onyxos/releases/latest";
       const HF_API_URL = "https://huggingface.co/api/datasets/gael1234/OnyxOS?blobs=true";
-      const HF_LATEST_ISO = "OnyxOS-latest-x86_64.iso";
+      const HF_ISO_PATTERN = /^OnyxOS-(\d+(?:\.\d+)*)-live-x86_64\.iso$/;
 
       const releaseNameEl = document.getElementById("release-name");
       const releaseInfoEl = document.getElementById("release-info");
       const heroVersionEl = document.getElementById("hero-version");
       const hfReleaseNameEl = document.getElementById("hf-release-name");
       const hfReleaseInfoEl = document.getElementById("hf-release-info");
+      const hfDownloadButton = document.getElementById("hf-download-button");
       const assetsContainer = document.getElementById("assets-container");
 
       function formatSize(bytes) {
@@ -589,21 +577,26 @@
           return res.json();
         })
         .then((data) => {
-          const latestIso = (data.siblings || []).find((file) => file.rfilename === HF_LATEST_ISO);
-          if (!latestIso) throw new Error("Latest ISO not found");
-
-          const bytes = latestIso.size || (latestIso.lfs && latestIso.lfs.size);
           const versionedIsos = (data.siblings || [])
-            .map((file) => file.rfilename.match(/^OnyxOS-(.+)-live-x86_64\\.iso$/))
+            .map((file) => {
+              const match = file.rfilename.match(HF_ISO_PATTERN);
+              return match ? { file, version: match[1] } : null;
+            })
             .filter(Boolean)
-            .map((match) => match[1])
-            .sort((a, b) => b.localeCompare(a, "en", { numeric: true }));
-          const version = versionedIsos[0] || "dernière version";
+            .sort((a, b) => a.version.localeCompare(b.version, "en", { numeric: true }));
+          const latest = versionedIsos[versionedIsos.length - 1];
+          if (!latest) throw new Error("No versioned ISO found");
+
+          const latestIso = latest.file;
+          const version = latest.version;
+          const bytes = latestIso.size || (latestIso.lfs && latestIso.lfs.size);
+          hfDownloadButton.href = `https://huggingface.co/datasets/gael1234/OnyxOS/resolve/main/${encodeURIComponent(latestIso.rfilename)}`;
+          hfDownloadButton.textContent = `Télécharger OnyxOS v${version} (.iso complet — 1 clic)`;
           hfReleaseNameEl.textContent = `OnyxOS ${version} — ISO complète`;
           hfReleaseInfoEl.textContent = Number.isFinite(bytes)
             ? `Taille : ${formatSize(bytes)} (${bytes.toLocaleString("fr-FR")} octets)`
             : "Version détectée sur Hugging Face — taille indisponible";
-          heroVersionEl.textContent = `OnyxOS ${version} • Basé sur Fedora 45`;
+          heroVersionEl.textContent = `OnyxOS ${version} • Fedora 45 / KDE Plasma 6`;
         })
         .catch(() => {
           hfReleaseNameEl.textContent = "OnyxOS — ISO complète";

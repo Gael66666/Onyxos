@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS 2.11 (Plasma Edition) - Live ISO builder
+# OnyxOS 3.0 (Plasma Edition) - Live ISO builder
 #
-# Nouveautés v2.11 :
+# Nouveautés v3.0 :
 #   * Synchronisation multilib x86_64/i686 avant installation Wine 32-bit
 #   * Hook DNF5 5 champs (post_transaction::::/usr/local/bin/onyxos-rebrand-hook)
 #   * Barre unique moderne en bas (44 px, flottante), Papirus-Dark Violet, Breeze noir
@@ -13,7 +13,7 @@ set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_ISO="$BASE_DIR/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso"
-OUTPUT_NAME="OnyxOS-2.11-live-x86_64.iso"
+OUTPUT_NAME="OnyxOS-3.0-live-x86_64.iso"
 OUTPUT_ISO="$BASE_DIR/$OUTPUT_NAME"
 BUILD_DIR="${ONYXOS_BUILD_DIR:-/var/tmp/onyxos-live-build}"
 ISO_TREE="$BUILD_DIR/iso"
@@ -112,9 +112,9 @@ mount_chroot() {
 # ==============================================================================
 # 0. Ressources visuelles v2.3
 # ==============================================================================
-if [[ "${ONYXOS_REGEN_ASSETS:-0}" == "1" || ! -f "$BASE_DIR/assets/onyxos-logo.png" \
-      || ! -f "$BASE_DIR/assets/onyxos-logo-cube.svg" \
-      || ! -f "$BASE_DIR/assets/onyxos-logo-transparent.png" ]]; then
+if [[ "${ONYXOS_REGEN_ASSETS:-0}" == "1" || ! -f "$BASE_DIR/assets/onyxos-logo.svg" \
+      || ! -f "$BASE_DIR/assets/onyxos-logo-transparent.png" \
+      || ! -f "$BASE_DIR/assets/onyxos-plymouth-logo.png" ]]; then
     log "Étape 0/9 : génération des ressources visuelles v2.3 (Obsidian Matte)"
     python3 "$BASE_DIR/assets/generate_assets.py"
     ok "Ressources v2.3 générées."
@@ -154,22 +154,22 @@ KVER="$(ls -1 "$ROOT_TREE/lib/modules" 2>/dev/null | sort -V | tail -n1 || true)
 log "Noyau cible : $KVER"
 
 # ==============================================================================
-# 3. Identité système OnyxOS 2.11
+# 3. Identité système OnyxOS 3.0
 # ==============================================================================
-log "Étape 3/9 : identité système OnyxOS 2.11"
+log "Étape 3/9 : identité système OnyxOS 3.0"
 install -Dm644 "$BASE_DIR/config/os-release" "$ROOT_TREE/usr/lib/os-release"
 rm -f "$ROOT_TREE/etc/os-release"
 ln -s ../usr/lib/os-release "$ROOT_TREE/etc/os-release"
 
-printf 'OnyxOS release 2.11 (Obsidian)\n' > "$ROOT_TREE/etc/onyxos-release"
+printf 'OnyxOS release 3.0 (Onyx)\n' > "$ROOT_TREE/etc/onyxos-release"
 rm -f "$ROOT_TREE/etc/fedora-release" "$ROOT_TREE/etc/system-release" \
       "$ROOT_TREE/etc/redhat-release" "$ROOT_TREE/usr/lib/fedora-release"
 ln -s onyxos-release "$ROOT_TREE/etc/system-release"
 ln -s onyxos-release "$ROOT_TREE/etc/redhat-release"
 
-printf 'OnyxOS 2.11 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
-printf 'OnyxOS 2.11 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
-printf 'Bienvenue sur OnyxOS 2.11 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
+printf 'OnyxOS 3.0 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
+printf 'OnyxOS 3.0 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
+printf 'Bienvenue sur OnyxOS 3.0 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
 find "$ROOT_TREE/etc/motd.d" -type f -delete 2>/dev/null || true
 printf 'onyxos\n' > "$ROOT_TREE/etc/hostname"
 install -Dm644 "$BASE_DIR/config/kcm-about-distrorc" "$ROOT_TREE/etc/xdg/kcm-about-distrorc"
@@ -183,7 +183,7 @@ rm -f "$ROOT_TREE"/etc/ssh/ssh_host_* 2>/dev/null || true
 
 sed -i 's/hostnamectl set-hostname "localhost-live"/hostnamectl set-hostname "onyxos"/' \
     "$ROOT_TREE/usr/libexec/livesys/livesys-main" 2>/dev/null || true
-ok "Identité système OnyxOS 2.11 appliquée."
+ok "Identité système OnyxOS 3.0 appliquée."
 
 # ==============================================================================
 # 4. Locale & clavier français
@@ -230,7 +230,7 @@ install -Dm644 "$BASE_DIR/theme/OnyxKonsole.colorscheme" \
     "$ROOT_TREE/usr/share/konsole/OnyxKonsole.colorscheme"
 
 # --- Logos ---
-install -Dm644 "$BASE_DIR/assets/onyxos-logo-cube.svg" \
+install -Dm644 "$BASE_DIR/assets/onyxos-logo.svg" \
     "$ROOT_TREE/usr/share/pixmaps/onyxos-logo.svg"
 install -Dm644 "$BASE_DIR/assets/onyxos-logo-transparent.png" \
     "$ROOT_TREE/usr/share/pixmaps/onyxos-logo.png"
@@ -260,7 +260,7 @@ if [[ -d "$BASE_DIR/assets/plasma/desktoptheme/OnyxTheme" ]]; then
     ok "Thème de bureau OnyxTheme (Obsidian Matte) installé."
 fi
 
-# --- Pack d'icônes OnyxIcons (enfant de Papirus-Dark teinté violet, logo cubique menu Démarrer) ---
+# --- Pack d'icônes OnyxIcons (enfant de Papirus-Dark teinté violet, logo anneau O) ---
 ONYXICONS="$ROOT_TREE/usr/share/icons/OnyxIcons"
 rm -rf "$ONYXICONS"
 mkdir -p "$ONYXICONS/scalable/places" "$ONYXICONS/48x48/places" "$ONYXICONS/64x64/places"
@@ -287,11 +287,11 @@ Type=Fixed
 EOF
 
 for icon_name in start-here-kde start-here distributor-logo; do
-    install -Dm644 "$BASE_DIR/assets/onyxos-logo-cube.svg" "$ONYXICONS/scalable/places/${icon_name}.svg"
-    install -Dm644 "$BASE_DIR/assets/onyxos-logo-cube.svg" "$ONYXICONS/48x48/places/${icon_name}.svg"
-    install -Dm644 "$BASE_DIR/assets/onyxos-logo-cube.svg" "$ONYXICONS/64x64/places/${icon_name}.svg"
+    install -Dm644 "$BASE_DIR/assets/onyxos-logo.svg" "$ONYXICONS/scalable/places/${icon_name}.svg"
+    install -Dm644 "$BASE_DIR/assets/onyxos-logo.svg" "$ONYXICONS/48x48/places/${icon_name}.svg"
+    install -Dm644 "$BASE_DIR/assets/onyxos-logo.svg" "$ONYXICONS/64x64/places/${icon_name}.svg"
 done
-ok "Pack OnyxIcons (Papirus-Dark Violet + logo cubique) configuré."
+ok "Pack OnyxIcons (Papirus-Dark Violet + logo anneau O) configuré."
 
 # --- Configuration KWin SANS FLOU & Fenêtres Breeze noires épurées ---
 cat > "$ROOT_TREE/etc/xdg/kwinrc" <<'EOF'
@@ -350,7 +350,7 @@ cat > "$LNF/metadata.json" <<'EOF'
     "KPackageStructure": "Plasma/LookAndFeel",
     "KPlugin": {
         "Authors": [{"Name": "OnyxOS Team"}],
-        "Description": "OnyxOS 2.3 Obsidian Matte look and feel — Barre unique en bas sans flou",
+        "Description": "OnyxOS 3.0 Obsidian Matte look and feel — Barre unique en bas sans flou",
         "Id": "org.onyxos.desktop",
         "License": "GPLv2+",
         "Name": "OnyxOS"
@@ -549,7 +549,7 @@ replace_image() {
     local file="$1" lower="${1,,}"
     case "$lower" in
         *.png) install -m644 "$BASE_DIR/assets/onyxos-logo-transparent.png" "$file" ;;
-        *.svg) install -m644 "$BASE_DIR/assets/onyxos-logo-cube.svg" "$file" ;;
+        *.svg) install -m644 "$BASE_DIR/assets/onyxos-logo.svg" "$file" ;;
         *.ico)
             python3 - "$BASE_DIR/assets/onyxos-logo-transparent.png" "$file" <<'PY'
 import sys
@@ -606,12 +606,12 @@ ok "Bureau KDE Plasma 6 v2.3 appliqué avec succès."
 log "Étape 6/9 : splash Plymouth OnyxOS + initramfs"
 install -d "$ROOT_TREE/usr/share/plymouth/themes/onyxos" "$ROOT_TREE/etc/plymouth"
 cp -a "$BASE_DIR/assets/plymouth/onyxos/." "$ROOT_TREE/usr/share/plymouth/themes/onyxos/"
-install -m644 "$BASE_DIR/assets/onyxos-logo-transparent.png" \
+install -m644 "$BASE_DIR/assets/onyxos-plymouth-logo.png" \
     "$ROOT_TREE/usr/share/plymouth/themes/onyxos/watermark.png"
 
 for pdir in spinner bgrt; do
     if [[ -d "$ROOT_TREE/usr/share/plymouth/themes/$pdir" ]]; then
-        install -m644 "$BASE_DIR/assets/onyxos-logo-transparent.png" \
+        install -m644 "$BASE_DIR/assets/onyxos-plymouth-logo.png" \
             "$ROOT_TREE/usr/share/plymouth/themes/$pdir/watermark.png"
         while IFS= read -r -d '' pimg; do
             replace_image "$pimg"
@@ -679,11 +679,15 @@ cat > "$ROOT_TREE/usr/local/bin/onyxos-rebrand-hook" <<'EOF'
 # Hook OnyxOS post-transaction DNF5
 [ -f /usr/lib/os-release ] && sed -i \
     -e 's/^NAME=.*/NAME="OnyxOS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 2.11 (Obsidian Matte)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 3.0"/' \
     -e 's/^ID=.*/ID=onyxos/' \
-    -e 's/^VERSION=.*/VERSION="2.11"/' \
-    -e 's/^VERSION_ID=.*/VERSION_ID="2.11"/' \
+    -e 's/^VERSION=.*/VERSION="3.0 (Onyx)"/' \
+    -e 's/^VERSION_ID=.*/VERSION_ID=45/' \
+    -e 's/^PLATFORM_ID=.*/PLATFORM_ID="platform:f45"/' \
+    -e 's|^CPE_NAME=.*|CPE_NAME="cpe:/o:onyxos:onyxos:45"|' \
     /usr/lib/os-release 2>/dev/null || true
+[ -f /usr/lib/os-release ] && grep -q '^PLATFORM_ID=' /usr/lib/os-release || \
+    printf 'PLATFORM_ID="platform:f45"\n' >> /usr/lib/os-release
 [ -L /etc/os-release ] || ln -sf ../usr/lib/os-release /etc/os-release 2>/dev/null || true
 [ -f /etc/hostname ] || echo "onyxos" > /etc/hostname
 
@@ -727,24 +731,38 @@ exec sudo dnf upgrade --refresh -y "$@"
 EOF
 chmod 0755 "$ROOT_TREE/usr/local/bin/onyxos-update"
 
-# --- Sysctl basse latence, jeux (vm.max_map_count) & réseau BBR ---
+# --- Sysctl conservateurs, jeux (vm.max_map_count) & réseau BBR ---
 cat > "$ROOT_TREE/etc/sysctl.d/99-onyxos-performance.conf" <<'EOF'
-# OnyxOS 2.3 — Performances jeux, mémoire basse latence et BBR
-vm.swappiness = 10
-vm.vfs_cache_pressure = 50
+# Réglages réseau existants; le noyau conserve ses réglages d'ordonnancement par défaut.
 vm.dirty_ratio = 10
 vm.dirty_background_ratio = 5
 net.core.default_qdisc = fq
 net.ipv4.tcp_congestion_control = bbr
 net.core.rmem_default = 262144
 net.core.wmem_default = 262144
-kernel.sched_latency_ns = 4000000
-kernel.sched_min_granularity_ns = 500000
 EOF
 
 cat > "$ROOT_TREE/etc/sysctl.d/99-onyxos-gaming.conf" <<'EOF'
-# Mémoire virtuelle nécessaire aux jeux volumineux sous Wine et Steam
+# Réglages mémoire modérés pour zram et les jeux volumineux sous Wine et Steam.
 vm.max_map_count = 2147483642
+vm.vfs_cache_pressure = 50
+vm.swappiness = 100
+vm.page-cluster = 0
+EOF
+
+# --- Ordonnanceurs de stockage uniquement lorsqu'ils sont disponibles ---
+mkdir -p "$ROOT_TREE/etc/udev/rules.d"
+cat > "$ROOT_TREE/etc/udev/rules.d/60-onyxos-ioschedulers.rules" <<'EOF'
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}=="*none*", ATTR{queue/scheduler}="none"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}=="*mq-deadline*", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}=="*bfq*", ATTR{queue/scheduler}="bfq"
+EOF
+
+# --- Portail KDE préféré pour Plasma ---
+mkdir -p "$ROOT_TREE/etc/xdg/xdg-desktop-portal"
+cat > "$ROOT_TREE/etc/xdg/xdg-desktop-portal/kde-portals.conf" <<'EOF'
+[preferred]
+default=kde
 EOF
 
 # --- DNS rapide Cloudflare / Quad9 dans systemd-resolved ---
@@ -941,7 +959,7 @@ cat > "$FIREFOX_DEFAULTS/onyxos.js" <<'EOF'
 pref("browser.bookmarks.restore_default_bookmarks", false);
 pref("browser.bookmarks.addedImportButton", true);
 pref("distribution.id", "OnyxOS");
-pref("distribution.version", "2.11");
+pref("distribution.version", "3.0");
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
@@ -1005,7 +1023,7 @@ GRUB_CONFIG="$ISO_TREE/boot/grub2/grub.cfg"
 
 sed -i \
     -e 's/^set default="1"/set default="0"/' \
-    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 2.11 (Plasma Edition)/g' \
+    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 3.0 (Plasma Edition)/g' \
     -e 's/Fedora-KDE-Live-45/ONYXOS_KDE_LIVE/g' \
     -e 's/--class fedora/--class onyxos/g' \
     "$GRUB_CONFIG"
@@ -1018,14 +1036,14 @@ sed -i \
     -e 's/\s*systemd\.setenv=LIBGL_ALWAYS_SOFTWARE=1//g' \
     "$GRUB_CONFIG"
 
-GRUB_FLAGS_PROD="preempt=full systemd.mask=abrtd.service systemd.mask=abrt-journal-core.service systemd.mask=abrt-oops.service systemd.mask=abrt-xorg.service systemd.mask=abrt-vmcore.service"
+GRUB_FLAGS_PROD="systemd.mask=abrtd.service systemd.mask=abrt-journal-core.service systemd.mask=abrt-oops.service systemd.mask=abrt-xorg.service systemd.mask=abrt-vmcore.service"
 
 if grep -q 'quiet rhgb' "$GRUB_CONFIG"; then
     sed -i "s/quiet rhgb/quiet rhgb $GRUB_FLAGS_PROD/g" "$GRUB_CONFIG"
 else
     sed -i "/^[[:space:]]*linux[[:space:]]/ s|\$| quiet rhgb $GRUB_FLAGS_PROD|" "$GRUB_CONFIG"
 fi
-ok "GRUB rebrandé (quiet rhgb preempt=full)."
+ok "GRUB rebrandé (quiet rhgb)."
 
 log "Étape 9b/9 : scellage de l'ISO OnyxOS (image compacte ~3,5 Go)"
 rm -f "$WORK_ISO"
@@ -1062,7 +1080,7 @@ ok "ISO finale : $OUTPUT_ISO ($(du -h "$OUTPUT_ISO" | cut -f1))"
 ok "SHA256 : $(cut -d' ' -f1 "$OUTPUT_NAME.sha256")"
 
 printf '\n%b==========================================================%b\n' "$GREEN" "$RESET"
-printf '%b      ONYXOS 2.11 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
+printf '%b      ONYXOS 3.0 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
 printf '%b==========================================================%b\n' "$GREEN" "$RESET"
 
 umount_chroot

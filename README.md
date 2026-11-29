@@ -1,2 +1,92 @@
-# Onyxos
-OnyxOS - Distribution Linux moderne, rapide et 100 % personnalisée basée sur Fedora KDE Plasma.
+<p align="center">
+  <img src="assets/onyxos-logo.svg" alt="Logo OnyxOS : anneau O violet" width="128">
+</p>
+
+<h1 align="center">OnyxOS</h1>
+
+<p align="center">
+  <strong>Un bureau Linux soigné, stable et prêt pour le quotidien.</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Version-3.0-8B5CF6" alt="Version 3.0">
+  <img src="https://img.shields.io/badge/Base-Fedora%2045%20%2F%20KDE%20Plasma%206-512BD4" alt="Fedora 45 et KDE Plasma 6">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-GPL--3.0-blue.svg" alt="Licence GPL-3.0"></a>
+</p>
+
+<p align="center">
+  <a href="https://gael66666.github.io/Onyxos/">Site officiel</a>
+  ·
+  <a href="https://huggingface.co/datasets/gael1234/OnyxOS">Télécharger l'ISO complète</a>
+  ·
+  <a href="https://github.com/Gael66666/Onyxos">Code source</a>
+</p>
+
+## Présentation
+
+OnyxOS 3.0 est une distribution Linux basée sur Fedora 45 et KDE Plasma 6, conçue pour offrir un environnement de bureau cohérent sans sacrifier les fonctions essentielles du système. La session utilise Wayland et une identité visuelle sombre Obsidian Matte, rehaussée de violet électrique.
+
+La priorité est donnée à des réglages simples et réversibles : les protections du noyau, les services indispensables et les fonctions de récupération restent préservés.
+
+## Fonctionnalités
+
+- **Bureau Plasma 6** : thème sombre net, sans flou KWin, icônes Papirus-Dark teintées en violet et logo vectoriel « anneau O ».
+- **Compatibilité Windows** : Wine 32 et 64 bits est fourni pour exécuter des applications `.exe` compatibles. La compatibilité dépend de chaque application.
+- **Mémoire et stockage** : zram compressée en Zstd et règles de sélection d'ordonnanceur appliquées uniquement lorsque le matériel et le noyau les prennent en charge.
+- **Confidentialité** : préférences de télémétrie désactivées ; aucun service vital n'est retiré pour économiser de la mémoire.
+- **Détection matérielle** : profilage au démarrage des environnements virtuels, de l'alimentation, du Bluetooth et du stockage ; les outils invités sont installés à la demande.
+- **Mises à jour** : mises à jour Fedora via DNF5 et commande `onyxos-update`.
+- **Outils du quotidien** : KDE Connect, Spectacle, Ark, Timeshift, codecs multimédias et prise en charge Vulkan.
+
+## Raccourcis clavier
+
+| Raccourci | Action |
+|---|---|
+| `Super+E` | Ouvrir Dolphin |
+| `Super+V` | Ouvrir l'historique du presse-papiers |
+| `Super+Shift+S` | Effectuer une capture avec Spectacle |
+
+## Télécharger et vérifier
+
+Téléchargez l'image complète depuis le [dépôt OnyxOS sur Hugging Face](https://huggingface.co/datasets/gael1234/OnyxOS). Le [site officiel](https://gael66666.github.io/Onyxos/) propose également le lien de téléchargement de la version la plus récente.
+
+Le fichier `.sha256` publié à côté de l'image permet d'en vérifier l'intégrité. Sous Linux :
+
+```bash
+sha256sum -c OnyxOS-3.0-live-x86_64.iso.sha256
+```
+
+Sous Windows, calculez le SHA-256 avec PowerShell puis comparez-le à la valeur du fichier `.sha256` :
+
+```powershell
+Get-FileHash .\OnyxOS-3.0-live-x86_64.iso -Algorithm SHA256
+```
+
+## Créer une clé USB et installer
+
+1. Sauvegardez les données présentes sur une clé USB d'au moins **8 Go** : son contenu sera effacé.
+2. Flashez le fichier ISO avec un outil tel que Rufus, balenaEtcher ou Fedora Media Writer.
+3. Redémarrez l'ordinateur depuis la clé USB et testez OnyxOS en session live.
+4. Depuis la session live, ouvrez l'installateur et suivez ses étapes pour installer le système sur le disque choisi.
+
+Vérifiez soigneusement le disque cible dans l'installateur avant de confirmer l'installation. Les options de partitionnement peuvent effacer des données.
+
+## Mettre à jour OnyxOS
+
+Dans Konsole, lancez :
+
+```bash
+onyxos-update
+```
+
+La commande actualise les métadonnées des dépôts puis applique les mises à jour disponibles. KDE Discover reste également utilisable.
+
+## Construction de l'image
+
+L'ISO est construite dans GitHub Actions à partir de l'image Fedora KDE Live 45 officielle. **Ne lancez pas la construction de l'ISO sur un poste local** : le processus demande beaucoup d'espace disque et est réservé au runner cloud du projet.
+
+Le script `rebuild-live-iso.sh` prépare l'image, et le workflow `.github/workflows/build-onyxos-iso.yml` publie l'ISO et son empreinte SHA-256. Le paquet de mise à jour est construit par `scripts/build-update-rpm.sh`.
+
+## Licence
+
+OnyxOS est distribué sous licence [GNU GPL version 3](LICENSE).

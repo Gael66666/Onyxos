@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS — build-update-rpm.sh v2.1
+# OnyxOS — build-update-rpm.sh v3.0
 # Crée / incrémente le paquet onyxos-release-<VER>.rpm et régénère le dépôt
 # DNF GitHub dans repo-updates/.
 #
@@ -52,7 +52,22 @@ SOURCES_DIR="$BUILD_ROOT/SOURCES"
 PKG_SRCDIR="$SOURCES_DIR/${PKG_NAME}-${PKG_VERSION}"
 mkdir -p "$PKG_SRCDIR/etc/yum.repos.d" \
          "$PKG_SRCDIR/etc/dnf/libdnf5-plugins/actions.d" \
-         "$PKG_SRCDIR/usr/local/bin"
+         "$PKG_SRCDIR/usr/local/bin" \
+         "$PKG_SRCDIR/etc/sysctl.d" \
+         "$PKG_SRCDIR/etc/udev/rules.d" \
+         "$PKG_SRCDIR/etc/xdg/xdg-desktop-portal" \
+         "$PKG_SRCDIR/etc/systemd/system/onyxos-hw-detect.service.d" \
+         "$PKG_SRCDIR/usr/share/pixmaps"
+
+for asset in onyxos-logo.svg onyxos-logo-transparent.png onyxos-plymouth-logo.png; do
+    [[ -s "$REPO_ROOT/assets/$asset" ]] || die "Asset requis manquant : assets/$asset"
+done
+install -m0644 "$REPO_ROOT/assets/onyxos-logo.svg" \
+    "$PKG_SRCDIR/usr/share/pixmaps/onyxos-logo.svg"
+install -m0644 "$REPO_ROOT/assets/onyxos-logo-transparent.png" \
+    "$PKG_SRCDIR/usr/share/pixmaps/onyxos-logo.png"
+install -m0644 "$REPO_ROOT/assets/onyxos-plymouth-logo.png" \
+    "$PKG_SRCDIR/usr/share/pixmaps/onyxos-plymouth-logo.png"
 
 # 1. Dépôt GitHub OnyxOS
 cat > "$PKG_SRCDIR/etc/yum.repos.d/onyxos.repo" <<'EOF'
@@ -75,36 +90,74 @@ EOF
 cat > "$PKG_SRCDIR/usr/local/bin/onyxos-rebrand-hook" <<'EOF'
 #!/bin/sh
 # Réapplique l'identité OnyxOS après une transaction DNF
-[ -f /usr/lib/os-release ] && sed -i \
+OS_RELEASE=/etc/os-release
+[ -L "$OS_RELEASE" ] && OS_RELEASE="$(readlink -f "$OS_RELEASE")"
+if [ -f "$OS_RELEASE" ]; then
+sed -i \
     -e 's/^NAME=.*/NAME="OnyxOS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS @VERSION@ (Obsidian Matte)"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS @VERSION@"/' \
     -e 's/^ID=.*/ID=onyxos/' \
-    -e 's/^VERSION=.*/VERSION="@VERSION@"/' \
-    -e 's/^VERSION_ID=.*/VERSION_ID="@VERSION@"/' \
-    /usr/lib/os-release 2>/dev/null || true
-[ -L /etc/os-release ] || ln -sf ../usr/lib/os-release /etc/os-release 2>/dev/null || true
-[ -f /etc/hostname ] || echo "onyxos" > /etc/hostname
+    -e 's/^VERSION=.*/VERSION="@VERSION@ (Onyx)"/' \
+    -e 's/^VERSION_ID=.*/VERSION_ID=45/' \
+    -e 's/^PLATFORM_ID=.*/PLATFORM_ID="platform:f45"/' \
+    -e 's|^CPE_NAME=.*|CPE_NAME="cpe:/o:onyxos:onyxos:45"|' \
+    "$OS_RELEASE"
+grep -q '^PLATFORM_ID=' "$OS_RELEASE" || printf 'PLATFORM_ID="platform:f45"\n' >> "$OS_RELEASE"
+fi
+[ -L /etc/os-release ] || ln -sf ../usr/lib/os-release /etc/os-release
+printf 'OnyxOS release @VERSION@ (Onyx)\n' > /etc/onyxos-release
+[ -f /etc/hostname ] || printf 'onyxos\n' > /etc/hostname
 
 if [ -f /usr/share/pixmaps/onyxos-logo.png ]; then
-    cp -f /usr/share/pixmaps/onyxos-logo.png /usr/share/pixmaps/system-logo-white.png 2>/dev/null || true
-    cp -f /usr/share/pixmaps/onyxos-logo.png /usr/share/pixmaps/fedora-logo.png 2>/dev/null || true
-    cp -f /usr/share/pixmaps/onyxos-logo.png /usr/share/pixmaps/fedora-logo-small.png 2>/dev/null || true
-    for pdir in /usr/share/plymouth/themes/spinner /usr/share/plymouth/themes/bgrt; do
-        [ -d "$pdir" ] && cp -f /usr/share/pixmaps/onyxos-logo.png "$pdir/watermark.png" 2>/dev/null || true
+    cp -f /usr/share/pixmaps/onyxos-logo.png /usr/share/pixmaps/system-logo-white.png
+    cp -f /usr/share/pixmaps/onyxos-logo.png /usr/share/pixmaps/fedora-logo.png
+    cp -f /usr/share/pixmaps/onyxos-logo.png /usr/share/pixmaps/fedora-logo-small.png
+fi
+if [ -f /usr/share/pixmaps/onyxos-plymouth-logo.png ]; then
+    for pdir in /usr/share/plymouth/themes/onyxos /usr/share/plymouth/themes/spinner /usr/share/plymouth/themes/bgrt; do
+        [ -d "$pdir" ] && cp -f /usr/share/pixmaps/onyxos-plymouth-logo.png "$pdir/watermark.png"
     done
 fi
 if [ -f /usr/share/pixmaps/onyxos-logo.svg ]; then
     [ -d /usr/share/cockpit/branding/fedora ] && \
-        cp -f /usr/share/pixmaps/onyxos-logo.svg /usr/share/cockpit/branding/fedora/logo.svg 2>/dev/null || true
+        cp -f /usr/share/pixmaps/onyxos-logo.svg /usr/share/cockpit/branding/fedora/logo.svg
     for fdir in /usr/share/anaconda/webui /usr/share/anaconda/pixmaps; do
         [ -d "$fdir" ] && find "$fdir" -type f \( -iname '*fedora*' -o -iname '*logo*' \) -name '*.svg' \
-            -exec cp -f /usr/share/pixmaps/onyxos-logo.svg {} \; 2>/dev/null || true
+            -exec cp -f /usr/share/pixmaps/onyxos-logo.svg {} \;
     done
 fi
-exit 0
+sysctl -p /etc/sysctl.d/99-onyxos-gaming.conf >/dev/null
+command -v udevadm >/dev/null 2>&1 && udevadm control --reload
+command -v systemctl >/dev/null 2>&1 && systemctl daemon-reload
 EOF
 sed -i "s/@VERSION@/${PKG_VERSION}/g" "$PKG_SRCDIR/usr/local/bin/onyxos-rebrand-hook"
 chmod 0755 "$PKG_SRCDIR/usr/local/bin/onyxos-rebrand-hook"
+
+cat > "$PKG_SRCDIR/etc/sysctl.d/99-onyxos-gaming.conf" <<'EOF'
+vm.max_map_count = 2147483642
+vm.vfs_cache_pressure = 50
+vm.swappiness = 100
+vm.page-cluster = 0
+EOF
+
+cat > "$PKG_SRCDIR/etc/udev/rules.d/60-onyxos-ioschedulers.rules" <<'EOF'
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}=="*none*", ATTR{queue/scheduler}="none"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="0", ATTR{queue/scheduler}=="*mq-deadline*", ATTR{queue/scheduler}="mq-deadline"
+ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="sd[a-z]*", ATTR{queue/rotational}=="1", ATTR{queue/scheduler}=="*bfq*", ATTR{queue/scheduler}="bfq"
+EOF
+
+cat > "$PKG_SRCDIR/etc/xdg/xdg-desktop-portal/kde-portals.conf" <<'EOF'
+[preferred]
+default=kde
+EOF
+
+cat > "$PKG_SRCDIR/etc/systemd/system/onyxos-hw-detect.service.d/override.conf" <<'EOF'
+[Service]
+ExecStartPre=
+ExecStartPre=/bin/sleep 45
+Nice=19
+IOSchedulingClass=idle
+EOF
 
 (cd "$SOURCES_DIR" && tar czf "${PKG_NAME}-${PKG_VERSION}.tar.gz" "${PKG_NAME}-${PKG_VERSION}")
 
@@ -113,7 +166,7 @@ Name:       ${PKG_NAME}
 Version:    ${PKG_VERSION}
 Release:    ${PKG_RELEASE}%{?dist}
 Summary:    OnyxOS release files, update repository and DNF5 hook
-License:    GPLv2+
+License:    GPL-3.0-only
 URL:        https://github.com/Gael66666/Onyxos
 Source0:    %{name}-%{version}.tar.gz
 BuildArch:  noarch
@@ -133,12 +186,44 @@ install -Dm644 etc/yum.repos.d/onyxos.repo \
 install -Dm644 etc/dnf/libdnf5-plugins/actions.d/onyxos-rebrand.actions \
     %{buildroot}/%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/onyxos-rebrand.actions
 install -Dm755 usr/local/bin/onyxos-rebrand-hook \
-    %{buildroot}/%{_bindir}/onyxos-rebrand-hook
+    %{buildroot}/%{_prefix}/local/bin/onyxos-rebrand-hook
+install -Dm644 etc/sysctl.d/99-onyxos-gaming.conf \
+    %{buildroot}/%{_sysconfdir}/sysctl.d/99-onyxos-gaming.conf
+install -Dm644 etc/udev/rules.d/60-onyxos-ioschedulers.rules \
+    %{buildroot}/%{_sysconfdir}/udev/rules.d/60-onyxos-ioschedulers.rules
+install -Dm644 etc/xdg/xdg-desktop-portal/kde-portals.conf \
+    %{buildroot}/%{_sysconfdir}/xdg/xdg-desktop-portal/kde-portals.conf
+install -Dm644 etc/systemd/system/onyxos-hw-detect.service.d/override.conf \
+    %{buildroot}/%{_sysconfdir}/systemd/system/onyxos-hw-detect.service.d/override.conf
+install -Dm644 usr/share/pixmaps/onyxos-logo.svg \
+    %{buildroot}/%{_datadir}/pixmaps/onyxos-logo.svg
+install -Dm644 usr/share/pixmaps/onyxos-logo.png \
+    %{buildroot}/%{_datadir}/pixmaps/onyxos-logo.png
+install -Dm644 usr/share/pixmaps/onyxos-plymouth-logo.png \
+    %{buildroot}/%{_datadir}/pixmaps/onyxos-plymouth-logo.png
 
 %files
 %{_sysconfdir}/yum.repos.d/onyxos.repo
 %{_sysconfdir}/dnf/libdnf5-plugins/actions.d/onyxos-rebrand.actions
-%{_bindir}/onyxos-rebrand-hook
+%{_prefix}/local/bin/onyxos-rebrand-hook
+%{_sysconfdir}/sysctl.d/99-onyxos-gaming.conf
+%{_sysconfdir}/udev/rules.d/60-onyxos-ioschedulers.rules
+%{_sysconfdir}/xdg/xdg-desktop-portal/kde-portals.conf
+%{_sysconfdir}/systemd/system/onyxos-hw-detect.service.d/override.conf
+%{_datadir}/pixmaps/onyxos-logo.svg
+%{_datadir}/pixmaps/onyxos-logo.png
+%{_datadir}/pixmaps/onyxos-plymouth-logo.png
+
+%post
+OS_RELEASE=/etc/os-release
+if [ -L "\$OS_RELEASE" ]; then OS_RELEASE=/usr/lib/os-release; fi
+if [ -f "\$OS_RELEASE" ]; then
+    sed -i 's/^VERSION_ID=.*/VERSION_ID=45/' "\$OS_RELEASE"
+    sed -i 's/^PLATFORM_ID=.*/PLATFORM_ID="platform:f45"/' "\$OS_RELEASE"
+    grep -q '^PLATFORM_ID=' "\$OS_RELEASE" || printf 'PLATFORM_ID="platform:f45"\n' >> "\$OS_RELEASE"
+fi
+/usr/local/bin/onyxos-rebrand-hook
+exit 0
 
 %changelog
 * $(LC_ALL=C date '+%a %b %d %Y') OnyxOS Team <noreply@onyxos> - ${PKG_VERSION}-${PKG_RELEASE}

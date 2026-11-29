@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=OnyxOS
-Description=OnyxOS 2.1 boot splash
+Description=OnyxOS 3.0 boot splash
 ModuleName=two-step
 
 [two-step]
@@ -14,7 +14,7 @@ ProgressBarForegroundColor=0x8B5CF6
 ProgressBarHorizontalAlignment=.5
 ProgressBarVerticalAlignment=.86
 WatermarkHorizontalAlignment=.5
-WatermarkVerticalAlignment=.46
+WatermarkVerticalAlignment=.50
 TitleHorizontalAlignment=.5
 TitleVerticalAlignment=.34
 Font=Cantarell 12

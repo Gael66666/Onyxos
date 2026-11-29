@@ -5,7 +5,10 @@ After=network-online.target
 
 [Service]
 Type=oneshot
+ExecStartPre=/bin/sleep 45
 ExecStart=/usr/local/bin/onyxos-hw-detect
+Nice=19
+IOSchedulingClass=idle
 TimeoutStartSec=15min
 
 [Install]
