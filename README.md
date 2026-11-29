@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-3.0-8B5CF6" alt="Version 3.0">
+  <img src="https://img.shields.io/badge/Version-3.1-8B5CF6" alt="Version 3.1">
   <img src="https://img.shields.io/badge/Base-Fedora%2045%20%2F%20KDE%20Plasma%206-512BD4" alt="Fedora 45 et KDE Plasma 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-GPL--3.0-blue.svg" alt="Licence GPL-3.0"></a>
 </p>
@@ -24,7 +24,7 @@
 
 ## Présentation
 
-OnyxOS 3.0 est une distribution Linux basée sur Fedora 45 et KDE Plasma 6, conçue pour offrir un environnement de bureau cohérent sans sacrifier les fonctions essentielles du système. La session utilise Wayland et une identité visuelle sombre Obsidian Matte, rehaussée de violet électrique.
+OnyxOS 3.1 est une distribution Linux basée sur Fedora 45 et KDE Plasma 6, conçue pour offrir un environnement de bureau cohérent sans sacrifier les fonctions essentielles du système. La session utilise Wayland et une identité visuelle sombre Obsidian Matte, rehaussée de violet électrique.
 
 La priorité est donnée à des réglages simples et réversibles : les protections du noyau, les services indispensables et les fonctions de récupération restent préservés.
 
@@ -53,13 +53,13 @@ Téléchargez l'image complète depuis le [dépôt OnyxOS sur Hugging Face](http
 Le fichier `.sha256` publié à côté de l'image permet d'en vérifier l'intégrité. Sous Linux :
 
 ```bash
-sha256sum -c OnyxOS-3.0-live-x86_64.iso.sha256
+sha256sum -c OnyxOS-3.1-live-x86_64.iso.sha256
 ```
 
 Sous Windows, calculez le SHA-256 avec PowerShell puis comparez-le à la valeur du fichier `.sha256` :
 
 ```powershell
-Get-FileHash .\OnyxOS-3.0-live-x86_64.iso -Algorithm SHA256
+Get-FileHash .\OnyxOS-3.1-live-x86_64.iso -Algorithm SHA256
 ```
 
 ## Créer une clé USB et installer

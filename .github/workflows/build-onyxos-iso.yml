@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   build-iso:
-    name: Build OnyxOS 3.0 Live ISO
+    name: Build OnyxOS 3.1 Live ISO
     runs-on: ubuntu-latest
 
     steps:
@@ -84,7 +84,7 @@ jobs:
           chmod 666 OnyxOS-*.iso* 2>/dev/null || true
           echo "Fichiers ISO générés :"
           ls -lh OnyxOS-*.iso*
-          cat OnyxOS-3.0-live-x86_64.iso.sha256
+          cat OnyxOS-3.1-live-x86_64.iso.sha256
 
       - name: Upload complete ISO to Hugging Face
         env:
@@ -106,17 +106,17 @@ jobs:
       - name: Split ISO into multi-volume ZIP (< 2GB per part)
         run: |
           echo "Découpage de l'ISO en volumes ZIP de 1900 Mo (mode Store -0 instantané)..."
-          zip -0 -s 1900m OnyxOS-3.0-live-x86_64.zip OnyxOS-3.0-live-x86_64.iso
+          zip -0 -s 1900m OnyxOS-3.1-live-x86_64.zip OnyxOS-3.1-live-x86_64.iso
           echo "Volumes créés :"
-          find . -maxdepth 1 -type f \( -name 'OnyxOS-3.0-live-x86_64.z*' -o -name 'OnyxOS-3.0-live-x86_64.zip' \) -print0 | xargs -0 ls -lh
+          find . -maxdepth 1 -type f \( -name 'OnyxOS-3.1-live-x86_64.z*' -o -name 'OnyxOS-3.1-live-x86_64.zip' \) -print0 | xargs -0 ls -lh
 
       - name: Generate release notes with exact volume list
         run: |
           {
             cat <<'EOF'
-          ## OnyxOS 3.0 (Plasma Edition) — Release officielle
+          ## OnyxOS 3.1 (Plasma Edition) — Release officielle
 
-          OnyxOS 3.0 conserve la base Fedora 45 et KDE Plasma 6, corrige l'identification de version Fedora dans os-release, introduit le logo anneau O et privilégie des réglages système conservateurs.
+          OnyxOS 3.1 conserve la base Fedora 45 et KDE Plasma 6, corrige l'identification de version Fedora dans os-release, introduit le logo anneau O et privilégie des réglages système conservateurs.
 
           ### Téléchargement direct
           L'ISO complète et son SHA256 sont publiés dans [le dépôt Hugging Face](https://huggingface.co/datasets/gael1234/OnyxOS).
@@ -126,16 +126,16 @@ jobs:
 
           **Volumes générés pour cette release :**
           EOF
-            for part in OnyxOS-3.0-live-x86_64.z[0-9]*; do
+            for part in OnyxOS-3.1-live-x86_64.z[0-9]*; do
               [ -f "$part" ] && printf -- '- `%s`\n' "$part"
             done
-            printf -- '- `%s`\n\n' "OnyxOS-3.0-live-x86_64.zip"
+            printf -- '- `%s`\n\n' "OnyxOS-3.1-live-x86_64.zip"
             cat <<'EOF'
           Sous Windows, ouvrez le fichier `.zip` avec 7-Zip ou WinRAR. Sous Linux/macOS :
           ```bash
-          zip -s 0 OnyxOS-3.0-live-x86_64.zip --out OnyxOS-3.0-single.zip
-          unzip OnyxOS-3.0-single.zip
-          sha256sum -c OnyxOS-3.0-live-x86_64.iso.sha256
+          zip -s 0 OnyxOS-3.1-live-x86_64.zip --out OnyxOS-3.1-single.zip
+          unzip OnyxOS-3.1-single.zip
+          sha256sum -c OnyxOS-3.1-live-x86_64.iso.sha256
           ```
           EOF
           } > release-notes.md
@@ -143,13 +143,13 @@ jobs:
       - name: Publish to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v3.0-latest
-          name: "OnyxOS 3.0 (Plasma Edition) Live ISO"
+          tag_name: v3.1-latest
+          name: "OnyxOS 3.1 (Plasma Edition) Live ISO"
           body_path: release-notes.md
           files: |
-            OnyxOS-3.0-live-x86_64.zip
-            OnyxOS-3.0-live-x86_64.z[0-9]*
-            OnyxOS-3.0-live-x86_64.iso.sha256
+            OnyxOS-3.1-live-x86_64.zip
+            OnyxOS-3.1-live-x86_64.z[0-9]*
+            OnyxOS-3.1-live-x86_64.iso.sha256
           prerelease: false
           make_latest: true
         env:

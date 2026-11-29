@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-OnyxOS Asset Generator v3.0
+OnyxOS Asset Generator v3.1
 Génère :
   - Logos (SVG, PNG)
   - Fonds d'écran nets (sans flou artificiel)
@@ -184,7 +184,7 @@ def generate_plymouth_theme(output_dir: Path):
     plymouth_dir.mkdir(parents=True, exist_ok=True)
     conf = """[Plymouth Theme]
 Name=OnyxOS
-Description=OnyxOS 3.0 boot splash
+Description=OnyxOS 3.1 boot splash
 ModuleName=two-step
 
 [two-step]
@@ -228,7 +228,7 @@ def generate_sddm_theme(output_dir: Path):
     sddm_dir.mkdir(parents=True, exist_ok=True)
     metadata = """[SddmGreeterTheme]
 Name=OnyxSDDM
-Description=OnyxOS 3.0 Obsidian Matte Login Theme
+Description=OnyxOS 3.1 Obsidian Matte Login Theme
 Author=OnyxOS Team
 Theme-Id=onyxos
 Theme-API=2.0
@@ -296,7 +296,7 @@ Comment=OnyxOS Obsidian Matte Window Decoration (No blur, sleek borders)
 X-KDE-PluginInfo-Author=OnyxOS Team
 X-KDE-PluginInfo-Email=noreply@onyxos
 X-KDE-PluginInfo-Name=OnyxAurorae
-X-KDE-PluginInfo-Version=3.0
+X-KDE-PluginInfo-Version=3.1
 X-KDE-PluginInfo-Category=Window Decoration
 X-KDE-PluginInfo-License=GPL
 Type=Service
@@ -341,7 +341,7 @@ def generate_plasma_theme(output_dir: Path):
         "Id": "OnyxTheme",
         "License": "GPLv2+",
         "Name": "OnyxTheme",
-        "Version": "3.0"
+        "Version": "3.1"
     }
 }"""
     (theme_dir / "metadata.json").write_text(metadata, encoding="utf-8", newline="\n")
@@ -456,7 +456,7 @@ def generate_onyxicons(base_dir: Path):
 # ---------------------------------------------------------------------------
 
 def main():
-    parser = argparse.ArgumentParser(description="OnyxOS Asset Generator v2.1")
+    parser = argparse.ArgumentParser(description="OnyxOS Asset Generator v3.1")
     parser.add_argument("--icons-only", action="store_true",
                         help="Générer uniquement le pack d'icônes OnyxIcons")
     args = parser.parse_args()
@@ -468,7 +468,7 @@ def main():
         generate_onyxicons(ASSETS_DIR)
         return
 
-    print("=== OnyxOS Asset Pipeline v3.0 (Obsidian Matte) ===")
+    print("=== OnyxOS Asset Pipeline v3.1 (Obsidian Matte) ===")
 
     # 1. Logos
     create_svg_logo(ASSETS_DIR / "onyxos-logo.svg")
@@ -493,7 +493,7 @@ def main():
     # 6. OnyxIcons
     generate_onyxicons(ASSETS_DIR)
 
-    print("=== Tous les assets OnyxOS v3.0 générés avec succès ===")
+    print("=== Tous les assets OnyxOS v3.1 générés avec succès ===")
 
 if __name__ == "__main__":
     main()

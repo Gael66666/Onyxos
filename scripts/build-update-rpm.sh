@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS — build-update-rpm.sh v3.0
+# OnyxOS — build-update-rpm.sh v3.1
 # Crée / incrémente le paquet onyxos-release-<VER>.rpm et régénère le dépôt
 # DNF GitHub dans repo-updates/.
 #
@@ -34,7 +34,7 @@ else
         minor="${last_ver##*.}"
         PKG_VERSION="${major}.$((minor + 1))"
     else
-        PKG_VERSION="2.1"
+        PKG_VERSION="3.1"
     fi
 fi
 PKG_RELEASE="1"
@@ -121,7 +121,7 @@ fi
 if [ -f /usr/share/pixmaps/onyxos-logo.svg ]; then
     [ -d /usr/share/cockpit/branding/fedora ] && \
         cp -f /usr/share/pixmaps/onyxos-logo.svg /usr/share/cockpit/branding/fedora/logo.svg
-    for fdir in /usr/share/anaconda/webui /usr/share/anaconda/pixmaps; do
+    for fdir in /usr/share/cockpit/anaconda-webui /usr/share/anaconda/webui /usr/share/anaconda/pixmaps; do
         [ -d "$fdir" ] && find "$fdir" -type f \( -iname '*fedora*' -o -iname '*logo*' \) -name '*.svg' \
             -exec cp -f /usr/share/pixmaps/onyxos-logo.svg {} \;
     done
@@ -222,6 +222,10 @@ if [ -f "\$OS_RELEASE" ]; then
     sed -i 's/^PLATFORM_ID=.*/PLATFORM_ID="platform:f45"/' "\$OS_RELEASE"
     grep -q '^PLATFORM_ID=' "\$OS_RELEASE" || printf 'PLATFORM_ID="platform:f45"\n' >> "\$OS_RELEASE"
 fi
+for appletsrc in /home/*/.config/plasma-org.kde.plasma.desktop-appletsrc; do
+    [ -f "\$appletsrc" ] || continue
+    sed -i 's/org\.kde\.plasma\.spacer/org.kde.plasma.panelspacer/g' "\$appletsrc"
+done
 /usr/local/bin/onyxos-rebrand-hook
 exit 0
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS 3.0 (Plasma Edition) - Live ISO builder
+# OnyxOS 3.1 (Plasma Edition) - Live ISO builder
 #
-# Nouveautés v3.0 :
+# Nouveautés v3.1 :
 #   * Synchronisation multilib x86_64/i686 avant installation Wine 32-bit
 #   * Hook DNF5 5 champs (post_transaction::::/usr/local/bin/onyxos-rebrand-hook)
 #   * Barre unique moderne en bas (44 px, flottante), Papirus-Dark Violet, Breeze noir
@@ -13,7 +13,7 @@ set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_ISO="$BASE_DIR/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso"
-OUTPUT_NAME="OnyxOS-3.0-live-x86_64.iso"
+OUTPUT_NAME="OnyxOS-3.1-live-x86_64.iso"
 OUTPUT_ISO="$BASE_DIR/$OUTPUT_NAME"
 BUILD_DIR="${ONYXOS_BUILD_DIR:-/var/tmp/onyxos-live-build}"
 ISO_TREE="$BUILD_DIR/iso"
@@ -154,22 +154,22 @@ KVER="$(ls -1 "$ROOT_TREE/lib/modules" 2>/dev/null | sort -V | tail -n1 || true)
 log "Noyau cible : $KVER"
 
 # ==============================================================================
-# 3. Identité système OnyxOS 3.0
+# 3. Identité système OnyxOS 3.1
 # ==============================================================================
-log "Étape 3/9 : identité système OnyxOS 3.0"
+log "Étape 3/9 : identité système OnyxOS 3.1"
 install -Dm644 "$BASE_DIR/config/os-release" "$ROOT_TREE/usr/lib/os-release"
 rm -f "$ROOT_TREE/etc/os-release"
 ln -s ../usr/lib/os-release "$ROOT_TREE/etc/os-release"
 
-printf 'OnyxOS release 3.0 (Onyx)\n' > "$ROOT_TREE/etc/onyxos-release"
+printf 'OnyxOS release 3.1 (Onyx)\n' > "$ROOT_TREE/etc/onyxos-release"
 rm -f "$ROOT_TREE/etc/fedora-release" "$ROOT_TREE/etc/system-release" \
       "$ROOT_TREE/etc/redhat-release" "$ROOT_TREE/usr/lib/fedora-release"
 ln -s onyxos-release "$ROOT_TREE/etc/system-release"
 ln -s onyxos-release "$ROOT_TREE/etc/redhat-release"
 
-printf 'OnyxOS 3.0 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
-printf 'OnyxOS 3.0 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
-printf 'Bienvenue sur OnyxOS 3.0 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
+printf 'OnyxOS 3.1 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
+printf 'OnyxOS 3.1 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
+printf 'Bienvenue sur OnyxOS 3.1 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
 find "$ROOT_TREE/etc/motd.d" -type f -delete 2>/dev/null || true
 printf 'onyxos\n' > "$ROOT_TREE/etc/hostname"
 install -Dm644 "$BASE_DIR/config/kcm-about-distrorc" "$ROOT_TREE/etc/xdg/kcm-about-distrorc"
@@ -183,7 +183,7 @@ rm -f "$ROOT_TREE"/etc/ssh/ssh_host_* 2>/dev/null || true
 
 sed -i 's/hostnamectl set-hostname "localhost-live"/hostnamectl set-hostname "onyxos"/' \
     "$ROOT_TREE/usr/libexec/livesys/livesys-main" 2>/dev/null || true
-ok "Identité système OnyxOS 3.0 appliquée."
+ok "Identité système OnyxOS 3.1 appliquée."
 
 # ==============================================================================
 # 4. Locale & clavier français
@@ -350,7 +350,7 @@ cat > "$LNF/metadata.json" <<'EOF'
     "KPackageStructure": "Plasma/LookAndFeel",
     "KPlugin": {
         "Authors": [{"Name": "OnyxOS Team"}],
-        "Description": "OnyxOS 3.0 Obsidian Matte look and feel — Barre unique en bas sans flou",
+        "Description": "OnyxOS 3.1 Obsidian Matte look and feel — Barre unique en bas sans flou",
         "Id": "org.onyxos.desktop",
         "License": "GPLv2+",
         "Name": "OnyxOS"
@@ -409,7 +409,7 @@ launcher.writeConfig("icon", "start-here-kde");
 launcher.currentConfigGroup = ["Shortcuts"];
 launcher.writeConfig("global", "Alt+F1");
 
-bottomPanel.addWidget("org.kde.plasma.spacer");
+bottomPanel.addWidget("org.kde.plasma.panelspacer");
 
 // 2. Applications épinglées et fenêtres ouvertes (centrées)
 var tasks = bottomPanel.addWidget("org.kde.plasma.icontasks");
@@ -422,7 +422,7 @@ tasks.writeConfig("launchers", [
     "applications:systemsettings.desktop"
 ]);
 
-bottomPanel.addWidget("org.kde.plasma.spacer");
+bottomPanel.addWidget("org.kde.plasma.panelspacer");
 
 // 3. Zone système, disposition clavier et horloge tout à droite
 bottomPanel.addWidget("org.kde.plasma.systemtray");
@@ -570,9 +570,53 @@ while IFS= read -r -d '' image; do
 done < <(find "$ROOT_TREE/usr/share/pixmaps" "$ROOT_TREE/usr/share/icons" \
               "$ROOT_TREE/usr/share/fedora-logos" \
               "$ROOT_TREE/usr/share/cockpit/branding/fedora" \
+              "$ROOT_TREE/usr/share/cockpit/anaconda-webui" \
               "$ROOT_TREE/usr/share/anaconda/webui" \
               "$ROOT_TREE/usr/share/anaconda/pixmaps" -type f \
               \( -iname '*fedora*' -o -iname 'org.fedoraproject.*' -o -iname '*logo*' \) -print0 2>/dev/null)
+
+# Apply the OnyxOS violet palette after Anaconda WebUI's bundled PatternFly CSS.
+ANACONDA_WEBUI_FOUND=0
+for webui_index in \
+    "$ROOT_TREE/usr/share/cockpit/anaconda-webui/index.html" \
+    "$ROOT_TREE/usr/share/anaconda/webui/index.html"; do
+    [[ -f "$webui_index" ]] || continue
+    webui_dir="$(dirname "$webui_index")"
+    cat > "$webui_dir/onyxos-overrides.css" <<'CSS'
+:root {
+  --pf-v5-global--primary-color--100: #8b5cf6;
+  --pf-v5-global--primary-color--200: #7c3aed;
+  --pf-v6-global--primary-color--100: #8b5cf6;
+  --pf-t--global--color--brand--default: #8b5cf6;
+}
+CSS
+    python3 - "$webui_index" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+start = "<!-- OnyxOS PatternFly stylesheet start -->"
+end = "<!-- OnyxOS PatternFly stylesheet end -->"
+link = """<!-- OnyxOS PatternFly stylesheet start -->
+<link id="onyxos-patternfly-overrides" rel="stylesheet" href="onyxos-overrides.css">
+<!-- OnyxOS PatternFly stylesheet end -->"""
+
+with path.open("r", encoding="utf-8") as source:
+    html = source.read()
+html = re.sub(re.escape(start) + r".*?" + re.escape(end), "", html, flags=re.DOTALL)
+head_end = re.search(r"</head\s*>", html, flags=re.IGNORECASE)
+if head_end is None:
+    raise SystemExit(f"Anaconda WebUI HTML has no </head>: {path}")
+html = html[:head_end.start()] + link + "\n" + html[head_end.start():]
+with path.open("w", encoding="utf-8", newline="") as output:
+    output.write(html)
+PY
+    ANACONDA_WEBUI_FOUND=1
+done
+if [[ "$ANACONDA_WEBUI_FOUND" -eq 0 ]]; then
+    log "Anaconda WebUI absent : surcharge PatternFly non nécessaire."
+fi
 
 # Remplacement explicite des logos Fedora dans Cockpit / Anaconda / Pixmaps
 for target_logo in \
@@ -679,9 +723,9 @@ cat > "$ROOT_TREE/usr/local/bin/onyxos-rebrand-hook" <<'EOF'
 # Hook OnyxOS post-transaction DNF5
 [ -f /usr/lib/os-release ] && sed -i \
     -e 's/^NAME=.*/NAME="OnyxOS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 3.0"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 3.1"/' \
     -e 's/^ID=.*/ID=onyxos/' \
-    -e 's/^VERSION=.*/VERSION="3.0 (Onyx)"/' \
+    -e 's/^VERSION=.*/VERSION="3.1 (Onyx)"/' \
     -e 's/^VERSION_ID=.*/VERSION_ID=45/' \
     -e 's/^PLATFORM_ID=.*/PLATFORM_ID="platform:f45"/' \
     -e 's|^CPE_NAME=.*|CPE_NAME="cpe:/o:onyxos:onyxos:45"|' \
@@ -959,7 +1003,7 @@ cat > "$FIREFOX_DEFAULTS/onyxos.js" <<'EOF'
 pref("browser.bookmarks.restore_default_bookmarks", false);
 pref("browser.bookmarks.addedImportButton", true);
 pref("distribution.id", "OnyxOS");
-pref("distribution.version", "3.0");
+pref("distribution.version", "3.1");
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
@@ -1023,7 +1067,7 @@ GRUB_CONFIG="$ISO_TREE/boot/grub2/grub.cfg"
 
 sed -i \
     -e 's/^set default="1"/set default="0"/' \
-    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 3.0 (Plasma Edition)/g' \
+    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 3.1 (Plasma Edition)/g' \
     -e 's/Fedora-KDE-Live-45/ONYXOS_KDE_LIVE/g' \
     -e 's/--class fedora/--class onyxos/g' \
     "$GRUB_CONFIG"
@@ -1080,7 +1124,7 @@ ok "ISO finale : $OUTPUT_ISO ($(du -h "$OUTPUT_ISO" | cut -f1))"
 ok "SHA256 : $(cut -d' ' -f1 "$OUTPUT_NAME.sha256")"
 
 printf '\n%b==========================================================%b\n' "$GREEN" "$RESET"
-printf '%b      ONYXOS 3.0 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
+printf '%b      ONYXOS 3.1 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
 printf '%b==========================================================%b\n' "$GREEN" "$RESET"
 
 umount_chroot

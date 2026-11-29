@@ -1,11 +1,11 @@
 NAME="OnyxOS"
-VERSION="3.0 (Onyx)"
+VERSION="3.1 (Onyx)"
 ID=onyxos
 ID_LIKE="fedora"
 VERSION_ID=45
 PLATFORM_ID="platform:f45"
 VERSION_CODENAME="Onyx"
-PRETTY_NAME="OnyxOS 3.0"
+PRETTY_NAME="OnyxOS 3.1"
 ANSI_COLOR="0;35"
 LOGO="onyxos-logo"
 CPE_NAME="cpe:/o:onyxos:onyxos:45"

@@ -1,8 +1,8 @@
-# AGENTS.md — OnyxOS 3.0 (Plasma Edition)
+# AGENTS.md — OnyxOS 3.1 (Plasma Edition)
 
 > Contexte et règles d'or du projet pour toutes les sessions.
 > **À lire impérativement avant toute modification.** Dernière mise à jour : 2026-11-29
-> (version de référence : v3.0 — identité Fedora 45 correcte, logo anneau O, réglages conservateurs et téléchargement ISO direct).
+> (version de référence : v3.1 — identité Fedora 45 correcte, applet `panelspacer` Plasma 6, logo anneau O et palette violette Anaconda WebUI).
 > En cas de doute technique sur Fedora 45, KDE Plasma 6, Plymouth, Anaconda WebUI ou Wine, utiliser le navigateur web / la recherche web pour vérifier la documentation officielle.
 
 ---
@@ -50,7 +50,7 @@
    Scellage via `xorriso -as mkisofs` avec double boot El Torito BIOS + UEFI partition 2.
 9. **Découpage des Releases < 2 Go** :
    Les assets GitHub Releases sont limités à 2 Go. L'ISO est découpée avec
-   `zip -0 -s 1900m OnyxOS-3.0-live-x86_64.zip OnyxOS-3.0-live-x86_64.iso`
+   `zip -0 -s 1900m OnyxOS-3.1-live-x86_64.zip OnyxOS-3.1-live-x86_64.iso`
    (mode store -0 instantané, car déjà compressée en zstd).
 10. **Ne pas bloquer `override_install_langs`** dans `dnf.conf` : les
     utilisateurs doivent pouvoir installer d'autres langues via dnf.
@@ -59,7 +59,7 @@
 
 ## 1. Identité du système
 
-- **Nom** : OnyxOS 3.0
+- **Nom** : OnyxOS 3.1
 - **Édition** : Plasma Edition (KDE Plasma 6, Wayland)
 - **Base** : Fedora KDE Desktop Live 45, noyau `7.2.11-300.fc45.x86_64`
 - **Dépôt GitHub public** : `https://github.com/Gael66666/Onyxos`
@@ -75,7 +75,7 @@
   - `/usr/lib/os-release` + `/etc/os-release` (symlink), `VERSION_ID=45`, `PLATFORM_ID="platform:f45"`
   - `/etc/system-release` → `onyxos-release`, `/etc/redhat-release`
   - `/etc/issue`, `/etc/issue.net`, `/etc/motd`, `/etc/hostname`
-  - GRUB (`OnyxOS 3.0 (Plasma Edition)`, classe `onyxos`)
+  - GRUB (`OnyxOS 3.1 (Plasma Edition)`, classe `onyxos`)
   - Plymouth `onyxos` + logo anneau O transparent de 128x128 maximum, centré (boot & extinction)
   - SDDM épuré sans flou (`OnyxSDDM` / `onyxos`)
   - Décoration de fenêtres native `Breeze` noire sans bordures latérales
@@ -84,7 +84,7 @@
   - Pack d'icônes `OnyxIcons` (enfant de `Papirus-Dark` teinté `violet`, anneau O)
   - Konsole noir mat `#0D0B14` sans flou avec police `JetBrains Mono`
   - Raccourcis globaux `Meta+E` (Dolphin), `Meta+V` (Klipper), `Meta+Shift+S` (Spectacle) + Timeshift
-  - Suppression des logos Fedora dans Cockpit & Anaconda WebUI
+  - Suppression des logos Fedora dans Cockpit & Anaconda WebUI, palette PatternFly violet OnyxOS
   - Locale `fr_FR.UTF-8`, clavier AZERTY (`/etc/vconsole.conf`, `kxkbrc`)
 
 ---
@@ -116,7 +116,7 @@
   exécute `rebuild-live-iso.sh` (EROFS `-T0 -z zstd,6 -C 65536`, suppression immédiate
   du rootfs décompressé), téléverse l'ISO complète et son SHA256 vers Hugging Face
   (`gael1234/OnyxOS`), puis publie les volumes ZIP de secours sur GitHub Releases
-  sous le tag `v3.0-latest`. Hugging Face ne reçoit que l'ISO versionnée et son SHA256.
+  sous le tag `v3.1-latest`. Hugging Face ne reçoit que l'ISO versionnée et son SHA256.
 
 ---
 
@@ -124,12 +124,12 @@
 
 | Fichier | Rôle |
 |---|---|
-| `.github/workflows/build-onyxos-iso.yml` | **CI/CD Cloud** : compile l'ISO, téléverse l'unique ISO versionnée et son SHA256 sur Hugging Face, et publie les volumes de secours sur GitHub Releases (`v3.0-latest`). |
+| `.github/workflows/build-onyxos-iso.yml` | **CI/CD Cloud** : compile l'ISO, téléverse l'unique ISO versionnée et son SHA256 sur Hugging Face, et publie les volumes de secours sur GitHub Releases (`v3.1-latest`). |
 | `index.html` | **Site vitrine GitHub Pages** : présentation d'OnyxOS, téléchargement direct de la dernière ISO versionnée et liens GitHub de secours. |
-| `rebuild-live-iso.sh` | **Cœur du build v3.0** : identité Fedora 45 correcte, détection matérielle, Plasma 6, Wine 32/64-bit, EROFS Zstd multi-coeurs et scellage compact. |
+| `rebuild-live-iso.sh` | **Cœur du build v3.1** : identité Fedora 45 correcte, panneau Plasma 6 avec `org.kde.plasma.panelspacer`, Anaconda WebUI violet, détection matérielle, Wine 32/64-bit, EROFS Zstd multi-coeurs et scellage compact. |
 | `assets/generate_assets.py` | Générateur d'assets : anneau O SVG/PNG transparent, wallpapers abstraits, Plymouth, SDDM, **OnyxTheme**. |
 | `scripts/build-update-rpm.sh` | Crée `onyxos-release-<VER>.rpm` avec le hook DNF5 transparent et régénère `repo-updates/repodata/`. |
-| `config/os-release` | Identité système (`VERSION="3.0 (Onyx)"`, `VERSION_ID=45`). |
+| `config/os-release` | Identité système (`VERSION="3.1 (Onyx)"`, `VERSION_ID=45`). |
 | `scripts/onyxos-hw-detect` | Détection matérielle exécutée à chaque démarrage de l'ISO installée. |
 | `scripts/onyxos-hw-detect.service` | Unité systemd de détection matérielle, après `network-online.target`. |
 | `theme/OnyxDark.colors` | Schéma de couleurs KDE sombre. |
@@ -142,6 +142,6 @@
 ## 5. Checklist avant tout push
 
 1. `bash -n rebuild-live-iso.sh` et vérification de la syntaxe du workflow YAML.
-2. Vérifier que la version est synchronisée (`v3.0` appliquée) ; ne pas l'incrémenter pour une correction limitée à un échec de build Actions.
-3. Vérifier `git status`, commit avec mention explicite de la version (`release(v3.0): ...`).
+2. Vérifier que la version est synchronisée (`v3.1` appliquée) ; ne pas l'incrémenter pour une correction limitée à un échec de build Actions.
+3. Vérifier `git status`, commit avec mention explicite de la version (`release(v3.1): ...`).
 4. `git push origin main` (déclenche automatiquement le runner GitHub Actions).
