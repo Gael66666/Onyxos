@@ -17,8 +17,7 @@ jobs:
           echo "=== Espace disque avant nettoyage ==="
           df -h
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
-            /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell \
-            /var/lib/docker
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell
           sudo apt-get clean
           echo "=== Espace disque disponible ==="
           df -h
