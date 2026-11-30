@@ -51,7 +51,7 @@ kernel
 kernel-modules
 kernel-modules-extra
 livesys-scripts
-print-manager
+system-config-printer
 python3
 plymouth
 plymouth-plugin-script
