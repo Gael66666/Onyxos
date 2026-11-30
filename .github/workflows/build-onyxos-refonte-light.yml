@@ -27,21 +27,32 @@ jobs:
 
       - name: Build candidate in Fedora 45 container
         run: |
-          docker run --rm --privileged --network host \
-            -e GITHUB_ACTIONS=true \
-            -e GITHUB_SHA="$GITHUB_SHA" \
-            -e GITHUB_WORKSPACE=/workspace \
-            -e RUNNER_TEMP=/runner-temp \
-            -v "$GITHUB_WORKSPACE:/workspace" \
-            -v "$RUNNER_TEMP:/runner-temp" \
-            -w /workspace \
-            fedora:45 bash -lc '
-              dnf -y install \
-                lorax pykickstart qemu-kvm qemu-system-x86-core \
-                python3-pillow curl xorriso erofs-utils
-              chmod +x scripts/build-onyxos-refonte-light.sh
-              bash scripts/build-onyxos-refonte-light.sh
-            '
+          if docker run --rm --privileged --network host \
+              -e GITHUB_ACTIONS=true \
+              -e GITHUB_SHA="$GITHUB_SHA" \
+              -e GITHUB_WORKSPACE=/workspace \
+              -e RUNNER_TEMP=/runner-temp \
+              -v "$GITHUB_WORKSPACE:/workspace" \
+              -v "$RUNNER_TEMP:/runner-temp" \
+              -w /workspace \
+              fedora:45 bash -lc '
+                dnf -y install \
+                  lorax pykickstart qemu-kvm qemu-system-x86-core \
+                  python3-pillow curl xorriso erofs-utils
+                chmod +x scripts/build-onyxos-refonte-light.sh
+                bash scripts/build-onyxos-refonte-light.sh
+              '; then
+            :
+          else
+            status=$?
+            for logfile in virt-install.log build-output/onyxos-refonte-legere-candidate/*.log; do
+              if [ -f "$logfile" ]; then
+                echo "=== $logfile (last 200 lines) ==="
+                tail -n 200 "$logfile"
+              fi
+            done
+            exit "$status"
+          fi
 
       - name: Upload candidate for testing
         uses: actions/upload-artifact@v4
