@@ -1,0 +1,55 @@
+name: Build OnyxOS lighter rework candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-candidate:
+    name: Build Fedora KDE repository-based candidate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Free disk space on runner
+        run: |
+          echo "=== Espace disque avant nettoyage ==="
+          df -h
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache /usr/share/swift /usr/local/share/powershell \
+            /var/lib/docker
+          sudo apt-get clean
+          echo "=== Espace disque disponible ==="
+          df -h
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build candidate in Fedora 45 container
+        run: |
+          docker run --rm --privileged --network host \
+            -e GITHUB_ACTIONS=true \
+            -e GITHUB_SHA="$GITHUB_SHA" \
+            -e GITHUB_WORKSPACE=/workspace \
+            -e RUNNER_TEMP=/runner-temp \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -v "$RUNNER_TEMP:/runner-temp" \
+            -w /workspace \
+            fedora:45 bash -lc '
+              dnf -y install \
+                lorax pykickstart qemu-kvm qemu-system-x86-core \
+                python3-pillow curl xorriso erofs-utils
+              chmod +x scripts/build-onyxos-refonte-light.sh
+              bash scripts/build-onyxos-refonte-light.sh
+            '
+
+      - name: Upload candidate for testing
+        uses: actions/upload-artifact@v4
+        with:
+          name: onyxos-refonte-legere-candidate
+          path: |
+            build-output/onyxos-refonte-legere-candidate/OnyxOS-refonte-legere-candidate-live-x86_64.iso
+            build-output/onyxos-refonte-legere-candidate/OnyxOS-refonte-legere-candidate-live-x86_64.iso.sha256
+          if-no-files-found: error
+          retention-days: 7

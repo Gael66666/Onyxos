@@ -8,6 +8,11 @@ on:
       - 'README.md'
       - 'index.html'
       - 'repo-updates/**'
+      - '.github/workflows/build-onyxos-iso.yml'
+      - '.github/workflows/build-onyxos-refonte-light.yml'
+      - 'config/onyxos-refonte-light.ks'
+      - 'scripts/build-onyxos-refonte-light.sh'
+      - 'scripts/configure-onyxos-refonte-root.sh'
   workflow_dispatch:
 
 permissions:

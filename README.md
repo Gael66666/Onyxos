@@ -10,8 +10,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Version-3.2-8B5CF6" alt="Version 3.2">
-  <img src="https://img.shields.io/badge/Base-Fedora%2045%20%2F%20KDE%20Plasma%206-512BD4" alt="Fedora 45 et KDE Plasma 6">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-GPL--3.0-blue.svg" alt="Licence GPL-3.0"></a>
+  <img src="https://img.shields.io/badge/Base-Fedora%2045%20%2F%20KDE%20Plasma%206-8B5CF6" alt="Fedora 45 et KDE Plasma 6">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-GPL--3.0-8B5CF6.svg" alt="Licence GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -85,9 +85,17 @@ La commande actualise les métadonnées des dépôts puis applique les mises à 
 
 ## Construction de l'image
 
-L'ISO est construite dans GitHub Actions à partir de l'image Fedora KDE Live 45 officielle. **Ne lancez pas la construction de l'ISO sur un poste local** : le processus demande beaucoup d'espace disque et est réservé au runner cloud du projet.
+L'ISO de la version stable actuelle est construite dans GitHub Actions à partir de l'image Fedora KDE Live 45 officielle. **Ne lancez pas la construction de l'ISO sur un poste local** : le processus demande beaucoup d'espace disque et est réservé au runner cloud du projet.
 
 Le script `rebuild-live-iso.sh` prépare l'image, et le workflow `.github/workflows/build-onyxos-iso.yml` publie l'ISO et son empreinte SHA-256. Le paquet de mise à jour est construit par `scripts/build-update-rpm.sh`.
+
+### Refonte légère en expérimentation
+
+Une nouvelle méthode est en préparation : composer une image live KDE depuis les dépôts Fedora 45 avec Kickstart et `livemedia-creator`, au lieu de modifier l'image Fedora KDE Live complète. L'ISO netinstall Fedora sert uniquement d'environnement d'installation pendant la construction; les paquets sélectionnés sont assemblés depuis les dépôts.
+
+Le candidat conserve Plasma, les groupes de support matériel, l'impression, les services essentiels, Wine et les icônes créées pour le projet. Il écarte uniquement quelques applications KDE facultatives — Digikam, K3b, KIPI Plugins, Krusader, KTorrent et Media Writer — sans supprimer les paquets d'identité Fedora nécessaires à `releasever=45`. Il n'a pas encore de numéro de version publié. La taille de l'image candidate n'a pas été mesurée; l'objectif est de réduire l'image, pas de promettre un gain de performances.
+
+Le workflow manuel `.github/workflows/build-onyxos-refonte-light.yml` produit un artefact nommé `OnyxOS-refonte-legere-candidate-live-x86_64.iso`, sans publication sur Hugging Face ni GitHub Releases. La version stable reste OnyxOS 3.2 avec son constructeur actuel jusqu'à ce que le candidat ait été vérifié dans GitHub Actions et testé au démarrage sur matériel réel.
 
 ## Licence
 

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if [[ "${GITHUB_ACTIONS:-}" != "true" ]]; then
+    printf 'La construction ISO est réservée à GitHub Actions.\n' >&2
+    exit 1
+fi
+
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+WORK_DIR="${RUNNER_TEMP:?RUNNER_TEMP doit être fourni par GitHub Actions}"
+RESULT_DIR="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE doit être fourni par GitHub Actions}/build-output/onyxos-refonte-legere-candidate"
+OUTPUT_NAME="OnyxOS-refonte-legere-candidate-live-x86_64.iso"
+NETINST_NAME="Fedora-Everything-netinst-x86_64-45-1.4.iso"
+NETINST_URL="https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/iso/$NETINST_NAME"
+NETINST_ISO="$WORK_DIR/$NETINST_NAME"
+KS_FILE="$WORK_DIR/onyxos-refonte-light.ks"
+
+for tool in curl ksvalidator livemedia-creator sha256sum; do
+    command -v "$tool" >/dev/null 2>&1 || {
+        printf 'Outil manquant dans le runner Fedora: %s\n' "$tool" >&2
+        exit 1
+    }
+done
+
+mkdir -p "$WORK_DIR" "$RESULT_DIR"
+if [[ -e "$RESULT_DIR/$OUTPUT_NAME" || -e "$RESULT_DIR/$OUTPUT_NAME.sha256" ]]; then
+    printf 'Les fichiers de sortie existent déjà dans %s\n' "$RESULT_DIR" >&2
+    exit 1
+fi
+
+commit="${GITHUB_SHA:-}"
+if [[ ! "$commit" =~ ^[[:xdigit:]]{40}$ ]]; then
+    printf 'GITHUB_SHA doit contenir le commit complet à intégrer au candidat.\n' >&2
+    exit 1
+fi
+sed "s/@ONYXOS_SOURCE_COMMIT@/$commit/g" \
+    "$BASE_DIR/config/onyxos-refonte-light.ks" > "$KS_FILE"
+ksvalidator -v F45 "$KS_FILE"
+
+if [[ ! -s "$NETINST_ISO" ]]; then
+    curl --fail --location --retry 5 --retry-delay 5 \
+        --output "$NETINST_ISO" "$NETINST_URL"
+fi
+
+creator_args=(
+    --make-iso
+    "--iso=$NETINST_ISO"
+    "--ks=$KS_FILE"
+    --iso-only
+    "--iso-name=$OUTPUT_NAME"
+    "--resultdir=$RESULT_DIR"
+    --project=OnyxOS
+    --releasever=45
+    --variant=KDE
+    --volid=ONYXOS_LIVE
+    --rootfs-type=erofs
+    --ram=4096
+    --vcpus=4
+)
+if [[ ! -c /dev/kvm ]]; then
+    printf 'KVM indisponible; le candidat utilisera l’émulation QEMU logicielle.\n'
+    creator_args+=(--no-kvm)
+fi
+
+livemedia-creator "${creator_args[@]}"
+
+iso_path="$RESULT_DIR/$OUTPUT_NAME"
+if [[ ! -s "$iso_path" ]]; then
+    printf 'livemedia-creator n’a pas produit %s\n' "$iso_path" >&2
+    exit 1
+fi
+(
+    cd "$RESULT_DIR"
+    sha256sum "$OUTPUT_NAME" > "$OUTPUT_NAME.sha256"
+)
+printf 'ISO candidate: %s (%s)\n' "$iso_path" "$(du -h "$iso_path" | cut -f1)"
