@@ -22,11 +22,11 @@ for tool in curl ksvalidator livemedia-creator sha256sum; do
     }
 done
 
-mkdir -p "$WORK_DIR" "$RESULT_DIR"
-if [[ -e "$RESULT_DIR/$OUTPUT_NAME" || -e "$RESULT_DIR/$OUTPUT_NAME.sha256" ]]; then
-    printf 'Les fichiers de sortie existent déjà dans %s\n' "$RESULT_DIR" >&2
+if [[ -e "$RESULT_DIR" ]]; then
+    printf 'Le dossier de résultats doit être absent avant le build: %s\n' "$RESULT_DIR" >&2
     exit 1
 fi
+mkdir -p "$WORK_DIR" "$(dirname "$RESULT_DIR")"
 
 commit="${GITHUB_SHA:-}"
 if [[ ! "$commit" =~ ^[[:xdigit:]]{40}$ ]]; then
