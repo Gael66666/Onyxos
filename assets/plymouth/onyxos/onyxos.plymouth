@@ -1,6 +1,6 @@
 [Plymouth Theme]
 Name=OnyxOS
-Description=OnyxOS 3.1 boot splash
+Description=OnyxOS 3.2 boot splash
 ModuleName=two-step
 
 [two-step]

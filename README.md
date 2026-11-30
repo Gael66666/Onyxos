@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-3.1-8B5CF6" alt="Version 3.1">
+  <img src="https://img.shields.io/badge/Version-3.2-8B5CF6" alt="Version 3.2">
   <img src="https://img.shields.io/badge/Base-Fedora%2045%20%2F%20KDE%20Plasma%206-512BD4" alt="Fedora 45 et KDE Plasma 6">
   <a href="LICENSE"><img src="https://img.shields.io/badge/Licence-GPL--3.0-blue.svg" alt="Licence GPL-3.0"></a>
 </p>
@@ -24,19 +24,21 @@
 
 ## Présentation
 
-OnyxOS 3.1 est une distribution Linux basée sur Fedora 45 et KDE Plasma 6, conçue pour offrir un environnement de bureau cohérent sans sacrifier les fonctions essentielles du système. La session utilise Wayland et une identité visuelle sombre Obsidian Matte, rehaussée de violet électrique.
+OnyxOS 3.2 est une distribution Linux basée sur Fedora 45 et KDE Plasma 6, conçue pour offrir un environnement de bureau cohérent sans sacrifier les fonctions essentielles du système. La session utilise Wayland et une identité visuelle sombre Obsidian Matte, rehaussée de violet électrique.
 
 La priorité est donnée à des réglages simples et réversibles : les protections du noyau, les services indispensables et les fonctions de récupération restent préservés.
 
 ## Fonctionnalités
 
 - **Bureau Plasma 6** : thème sombre net, sans flou KWin, icônes Papirus-Dark teintées en violet et logo vectoriel « anneau O ».
-- **Compatibilité Windows** : Wine 32 et 64 bits est fourni pour exécuter des applications `.exe` compatibles. La compatibilité dépend de chaque application.
+- **Compatibilité Windows** : Wine 32 et 64 bits est fourni pour exécuter des applications `.exe` compatibles. Avant le lancement, une boîte de dialogue propose d'ouvrir Discover pour chercher une version native Linux ou de continuer avec Wine. Une alternative native, lorsqu'elle existe, est généralement préférable pour l'intégration et les mises à jour; la compatibilité dépend de chaque application.
 - **Mémoire et stockage** : zram compressée en Zstd et règles de sélection d'ordonnanceur appliquées uniquement lorsque le matériel et le noyau les prennent en charge.
 - **Confidentialité** : préférences de télémétrie désactivées ; aucun service vital n'est retiré pour économiser de la mémoire.
-- **Détection matérielle** : profilage au démarrage des environnements virtuels, de l'alimentation, du Bluetooth et du stockage ; les outils invités sont installés à la demande.
+- **Détection matérielle** : inventaire des GPU PCI AMD, Intel et NVIDIA (y compris les configurations hybrides présentes au démarrage), des environnements virtuels, de l'alimentation, du Bluetooth et du stockage. La pile Mesa est vérifiée; le pilote propriétaire NVIDIA `akmod-nvidia` n'est proposé pour les modèles reconnus de génération récente que si Secure Boot est explicitement désactivé. Les anciens modèles ou Secure Boot activé/indéterminé ne déclenchent aucune installation propriétaire automatique. CUDA n'est pas installé automatiquement.
 - **Mises à jour** : mises à jour Fedora via DNF5 et commande `onyxos-update`.
 - **Outils du quotidien** : KDE Connect, Spectacle, Ark, Timeshift, codecs multimédias et prise en charge Vulkan.
+
+Le détail des GPU détectés et des décisions du service est consultable avec `sudo journalctl -u onyxos-hw-detect -b`.
 
 ## Raccourcis clavier
 
@@ -53,13 +55,13 @@ Téléchargez l'image complète depuis le [dépôt OnyxOS sur Hugging Face](http
 Le fichier `.sha256` publié à côté de l'image permet d'en vérifier l'intégrité. Sous Linux :
 
 ```bash
-sha256sum -c OnyxOS-3.1-live-x86_64.iso.sha256
+sha256sum -c OnyxOS-3.2-live-x86_64.iso.sha256
 ```
 
 Sous Windows, calculez le SHA-256 avec PowerShell puis comparez-le à la valeur du fichier `.sha256` :
 
 ```powershell
-Get-FileHash .\OnyxOS-3.1-live-x86_64.iso -Algorithm SHA256
+Get-FileHash .\OnyxOS-3.2-live-x86_64.iso -Algorithm SHA256
 ```
 
 ## Créer une clé USB et installer

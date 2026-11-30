@@ -210,24 +210,13 @@ else
     log "Type de stockage indéterminé ; état de fstrim.timer conservé."
 fi
 
-gpu_devices="$(grep -iE 'vga|3d' <<< "$pci_devices" || true)"
-gpu_driver=""
-if grep -qiE 'advanced micro devices|amd|ati technologies' <<< "$gpu_devices"; then
-    gpu_driver=radeonsi
-elif grep -qi intel <<< "$gpu_devices"; then
-    gpu_driver=iHD
-elif grep -qi nvidia <<< "$gpu_devices"; then
-    gpu_driver=nvidia
-fi
-
-if [[ -n "$gpu_driver" ]]; then
-    install -d -m 0755 /etc/profile.d
-    printf 'export LIBVA_DRIVER_NAME=%s\n' "$gpu_driver" > /etc/profile.d/onyxos-gpu.sh
-    chmod 0644 /etc/profile.d/onyxos-gpu.sh
-    log "Pilote VA-API configuré : $gpu_driver."
+rm -f /etc/profile.d/onyxos-gpu.sh
+if [[ -x /usr/local/bin/onyxos-gpu-setup ]]; then
+    if ! /usr/local/bin/onyxos-gpu-setup; then
+        report_error "Échec de la détection ou de l'installation des pilotes graphiques."
+    fi
 else
-    rm -f /etc/profile.d/onyxos-gpu.sh
-    log "Aucun GPU AMD, Intel ou NVIDIA identifié ; sélection VA-API automatique."
+    report_error "Le script /usr/local/bin/onyxos-gpu-setup est absent."
 fi
 
 if (( ERRORS > 0 )); then

@@ -5,6 +5,7 @@
 *.qml text eol=lf
 *.plymouth text eol=lf
 *.script text eol=lf
+scripts/onyxos-* text eol=lf
 *.desktop text eol=lf
 *.yml text eol=lf
 *.yaml text eol=lf

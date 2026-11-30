@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Wine Windows Program Loader
+Name[fr]=Lanceur Wine (.exe)
+Comment=Check for a native Linux alternative, then run with Wine
+Comment[fr]=Rechercher une alternative Linux ou lancer avec Wine
+Exec=/usr/local/bin/onyxos-exe-launch %f
+Icon=wine
+MimeType=application/x-ms-dos-executable;application/x-msdos-program;
+Categories=System;Emulator;
+NoDisplay=true

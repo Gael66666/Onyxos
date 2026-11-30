@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS — build-update-rpm.sh v3.1
+# OnyxOS — build-update-rpm.sh v3.2
 # Crée / incrémente le paquet onyxos-release-<VER>.rpm et régénère le dépôt
 # DNF GitHub dans repo-updates/.
 #
@@ -34,7 +34,7 @@ else
         minor="${last_ver##*.}"
         PKG_VERSION="${major}.$((minor + 1))"
     else
-        PKG_VERSION="3.1"
+        PKG_VERSION="3.2"
     fi
 fi
 PKG_RELEASE="1"
@@ -57,7 +57,17 @@ mkdir -p "$PKG_SRCDIR/etc/yum.repos.d" \
          "$PKG_SRCDIR/etc/udev/rules.d" \
          "$PKG_SRCDIR/etc/xdg/xdg-desktop-portal" \
          "$PKG_SRCDIR/etc/systemd/system/onyxos-hw-detect.service.d" \
-         "$PKG_SRCDIR/usr/share/pixmaps"
+         "$PKG_SRCDIR/usr/share/pixmaps" \
+         "$PKG_SRCDIR/usr/share/applications"
+
+install -m0755 "$REPO_ROOT/scripts/onyxos-hw-detect" \
+    "$PKG_SRCDIR/usr/local/bin/onyxos-hw-detect"
+install -m0755 "$REPO_ROOT/scripts/onyxos-gpu-setup" \
+    "$PKG_SRCDIR/usr/local/bin/onyxos-gpu-setup"
+install -m0755 "$REPO_ROOT/scripts/onyxos-exe-launch" \
+    "$PKG_SRCDIR/usr/local/bin/onyxos-exe-launch"
+install -m0644 "$REPO_ROOT/scripts/onyxos-wine-exe.desktop" \
+    "$PKG_SRCDIR/usr/share/applications/wine-exe.desktop"
 
 for asset in onyxos-logo.svg onyxos-logo-transparent.png onyxos-plymouth-logo.png; do
     [[ -s "$REPO_ROOT/assets/$asset" ]] || die "Asset requis manquant : assets/$asset"
@@ -176,6 +186,8 @@ Fournit la configuration officielle d'OnyxOS ${PKG_VERSION} :
 - Configuration du dépôt DNF GitHub (gael66666.github.io/Onyxos/repo-updates)
 - Hook DNF5 transparent qui laisse passer 100%% des mises à jour Fedora
   et maintient l'identité OnyxOS intacte sans aucun blocage.
+- Détection matérielle et préparation prudente des pilotes graphiques.
+- Conseil de recherche d'une application Linux native avant l'exécution Wine.
 
 %prep
 %setup -q
@@ -187,6 +199,14 @@ install -Dm644 etc/dnf/libdnf5-plugins/actions.d/onyxos-rebrand.actions \
     %{buildroot}/%{_sysconfdir}/dnf/libdnf5-plugins/actions.d/onyxos-rebrand.actions
 install -Dm755 usr/local/bin/onyxos-rebrand-hook \
     %{buildroot}/%{_prefix}/local/bin/onyxos-rebrand-hook
+install -Dm755 usr/local/bin/onyxos-hw-detect \
+    %{buildroot}/%{_prefix}/local/bin/onyxos-hw-detect
+install -Dm755 usr/local/bin/onyxos-gpu-setup \
+    %{buildroot}/%{_prefix}/local/bin/onyxos-gpu-setup
+install -Dm755 usr/local/bin/onyxos-exe-launch \
+    %{buildroot}/%{_prefix}/local/bin/onyxos-exe-launch
+install -Dm644 usr/share/applications/wine-exe.desktop \
+    %{buildroot}/%{_datadir}/applications/wine-exe.desktop
 install -Dm644 etc/sysctl.d/99-onyxos-gaming.conf \
     %{buildroot}/%{_sysconfdir}/sysctl.d/99-onyxos-gaming.conf
 install -Dm644 etc/udev/rules.d/60-onyxos-ioschedulers.rules \
@@ -206,6 +226,10 @@ install -Dm644 usr/share/pixmaps/onyxos-plymouth-logo.png \
 %{_sysconfdir}/yum.repos.d/onyxos.repo
 %{_sysconfdir}/dnf/libdnf5-plugins/actions.d/onyxos-rebrand.actions
 %{_prefix}/local/bin/onyxos-rebrand-hook
+%{_prefix}/local/bin/onyxos-hw-detect
+%{_prefix}/local/bin/onyxos-gpu-setup
+%{_prefix}/local/bin/onyxos-exe-launch
+%{_datadir}/applications/wine-exe.desktop
 %{_sysconfdir}/sysctl.d/99-onyxos-gaming.conf
 %{_sysconfdir}/udev/rules.d/60-onyxos-ioschedulers.rules
 %{_sysconfdir}/xdg/xdg-desktop-portal/kde-portals.conf

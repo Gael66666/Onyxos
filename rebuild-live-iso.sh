@@ -1,19 +1,17 @@
 #!/usr/bin/env bash
 # ==============================================================================
-# OnyxOS 3.1 (Plasma Edition) - Live ISO builder
+# OnyxOS 3.2 (Plasma Edition) - Live ISO builder
 #
-# Nouveautés v3.1 :
-#   * Synchronisation multilib x86_64/i686 avant installation Wine 32-bit
-#   * Hook DNF5 5 champs (post_transaction::::/usr/local/bin/onyxos-rebrand-hook)
-#   * Barre unique moderne en bas (44 px, flottante), Papirus-Dark Violet, Breeze noir
-#   * Upload ISO complet vers Hugging Face, EROFS multi-coeurs et nettoyage allégé
-#   * Wine complet 64-bit + 32-bit i686 vérifié, Timeshift & logos Fedora supprimés
+# Nouveautés v3.2 :
+#   * Détection GPU AMD/Intel/NVIDIA et installation prudente des pilotes compatibles
+#   * Protection Secure Boot conservée; aucun pilote NVIDIA forcé si son état est inconnu
+#   * Recherche d'une alternative Linux proposée avant de lancer un fichier .exe avec Wine
 # ==============================================================================
 set -euo pipefail
 
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_ISO="$BASE_DIR/Fedora-KDE-Desktop-Live-45-1.4.x86_64.iso"
-OUTPUT_NAME="OnyxOS-3.1-live-x86_64.iso"
+OUTPUT_NAME="OnyxOS-3.2-live-x86_64.iso"
 OUTPUT_ISO="$BASE_DIR/$OUTPUT_NAME"
 BUILD_DIR="${ONYXOS_BUILD_DIR:-/var/tmp/onyxos-live-build}"
 ISO_TREE="$BUILD_DIR/iso"
@@ -154,22 +152,22 @@ KVER="$(ls -1 "$ROOT_TREE/lib/modules" 2>/dev/null | sort -V | tail -n1 || true)
 log "Noyau cible : $KVER"
 
 # ==============================================================================
-# 3. Identité système OnyxOS 3.1
+# 3. Identité système OnyxOS 3.2
 # ==============================================================================
-log "Étape 3/9 : identité système OnyxOS 3.1"
+log "Étape 3/9 : identité système OnyxOS 3.2"
 install -Dm644 "$BASE_DIR/config/os-release" "$ROOT_TREE/usr/lib/os-release"
 rm -f "$ROOT_TREE/etc/os-release"
 ln -s ../usr/lib/os-release "$ROOT_TREE/etc/os-release"
 
-printf 'OnyxOS release 3.1 (Onyx)\n' > "$ROOT_TREE/etc/onyxos-release"
+printf 'OnyxOS release 3.2 (Onyx)\n' > "$ROOT_TREE/etc/onyxos-release"
 rm -f "$ROOT_TREE/etc/fedora-release" "$ROOT_TREE/etc/system-release" \
       "$ROOT_TREE/etc/redhat-release" "$ROOT_TREE/usr/lib/fedora-release"
 ln -s onyxos-release "$ROOT_TREE/etc/system-release"
 ln -s onyxos-release "$ROOT_TREE/etc/redhat-release"
 
-printf 'OnyxOS 3.1 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
-printf 'OnyxOS 3.1 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
-printf 'Bienvenue sur OnyxOS 3.1 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
+printf 'OnyxOS 3.2 \\r (\\l)\n' > "$ROOT_TREE/etc/issue"
+printf 'OnyxOS 3.2 \\r (\\l)\n' > "$ROOT_TREE/etc/issue.net"
+printf 'Bienvenue sur OnyxOS 3.2 (Obsidian Matte & Electric Violet)\n' > "$ROOT_TREE/etc/motd"
 find "$ROOT_TREE/etc/motd.d" -type f -delete 2>/dev/null || true
 printf 'onyxos\n' > "$ROOT_TREE/etc/hostname"
 install -Dm644 "$BASE_DIR/config/kcm-about-distrorc" "$ROOT_TREE/etc/xdg/kcm-about-distrorc"
@@ -183,7 +181,7 @@ rm -f "$ROOT_TREE"/etc/ssh/ssh_host_* 2>/dev/null || true
 
 sed -i 's/hostnamectl set-hostname "localhost-live"/hostnamectl set-hostname "onyxos"/' \
     "$ROOT_TREE/usr/libexec/livesys/livesys-main" 2>/dev/null || true
-ok "Identité système OnyxOS 3.1 appliquée."
+ok "Identité système OnyxOS 3.2 appliquée."
 
 # ==============================================================================
 # 4. Locale & clavier français
@@ -350,7 +348,7 @@ cat > "$LNF/metadata.json" <<'EOF'
     "KPackageStructure": "Plasma/LookAndFeel",
     "KPlugin": {
         "Authors": [{"Name": "OnyxOS Team"}],
-        "Description": "OnyxOS 3.1 Obsidian Matte look and feel — Barre unique en bas sans flou",
+        "Description": "OnyxOS 3.2 Obsidian Matte look and feel — Barre unique en bas sans flou",
         "Id": "org.onyxos.desktop",
         "License": "GPLv2+",
         "Name": "OnyxOS"
@@ -723,9 +721,9 @@ cat > "$ROOT_TREE/usr/local/bin/onyxos-rebrand-hook" <<'EOF'
 # Hook OnyxOS post-transaction DNF5
 [ -f /usr/lib/os-release ] && sed -i \
     -e 's/^NAME=.*/NAME="OnyxOS"/' \
-    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 3.1"/' \
+    -e 's/^PRETTY_NAME=.*/PRETTY_NAME="OnyxOS 3.2"/' \
     -e 's/^ID=.*/ID=onyxos/' \
-    -e 's/^VERSION=.*/VERSION="3.1 (Onyx)"/' \
+    -e 's/^VERSION=.*/VERSION="3.2 (Onyx)"/' \
     -e 's/^VERSION_ID=.*/VERSION_ID=45/' \
     -e 's/^PLATFORM_ID=.*/PLATFORM_ID="platform:f45"/' \
     -e 's|^CPE_NAME=.*|CPE_NAME="cpe:/o:onyxos:onyxos:45"|' \
@@ -838,6 +836,10 @@ EOF
 # --- Service de détection matérielle au démarrage ---
 install -Dm755 "$BASE_DIR/scripts/onyxos-hw-detect" \
     "$ROOT_TREE/usr/local/bin/onyxos-hw-detect"
+install -Dm755 "$BASE_DIR/scripts/onyxos-gpu-setup" \
+    "$ROOT_TREE/usr/local/bin/onyxos-gpu-setup"
+install -Dm755 "$BASE_DIR/scripts/onyxos-exe-launch" \
+    "$ROOT_TREE/usr/local/bin/onyxos-exe-launch"
 install -Dm644 "$BASE_DIR/scripts/onyxos-hw-detect.service" \
     "$ROOT_TREE/usr/lib/systemd/system/onyxos-hw-detect.service"
 mkdir -p "$ROOT_TREE/etc/systemd/system/multi-user.target.wants"
@@ -872,7 +874,7 @@ chroot "$ROOT_TREE" bash -c "
     dnf install -y --nogpgcheck --allowerasing --skip-unavailable --nodocs \
         --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False \
         ffmpeg gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly mesa-va-drivers \
-        usbutils pciutils \
+        usbutils pciutils mokutil \
         gamemode mesa-vulkan-drivers \
         papirus-icon-theme timeshift \
         rsms-inter-fonts google-noto-sans-fonts jetbrains-mono-fonts-all \
@@ -963,19 +965,8 @@ cat > "$ROOT_TREE/usr/share/mime/packages/wine-exe.xml" <<'EOF'
 </mime-info>
 EOF
 
-cat > "$ROOT_TREE/usr/share/applications/wine-exe.desktop" <<'EOF'
-[Desktop Entry]
-Type=Application
-Name=Wine Windows Program Loader
-Name[fr]=Lanceur Wine (.exe)
-Comment=Run Windows programs with Wine
-Comment[fr]=Lance les programmes Windows avec Wine
-Exec=wine %f
-Icon=wine
-MimeType=application/x-ms-dos-executable;application/x-msdos-program;
-Categories=System;Emulator;
-NoDisplay=true
-EOF
+install -m0644 "$BASE_DIR/scripts/onyxos-wine-exe.desktop" \
+    "$ROOT_TREE/usr/share/applications/wine-exe.desktop"
 
 cat > "$ROOT_TREE/usr/share/applications/winecfg.desktop" <<'EOF'
 [Desktop Entry]
@@ -1003,7 +994,7 @@ cat > "$FIREFOX_DEFAULTS/onyxos.js" <<'EOF'
 pref("browser.bookmarks.restore_default_bookmarks", false);
 pref("browser.bookmarks.addedImportButton", true);
 pref("distribution.id", "OnyxOS");
-pref("distribution.version", "3.1");
+pref("distribution.version", "3.2");
 pref("browser.newtabpage.activity-stream.feeds.topsites", false);
 pref("browser.newtabpage.activity-stream.showSponsoredTopSites", false);
 pref("browser.newtabpage.activity-stream.showSponsored", false);
@@ -1067,7 +1058,7 @@ GRUB_CONFIG="$ISO_TREE/boot/grub2/grub.cfg"
 
 sed -i \
     -e 's/^set default="1"/set default="0"/' \
-    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 3.1 (Plasma Edition)/g' \
+    -e 's/Fedora-KDE-Desktop-Live/OnyxOS 3.2 (Plasma Edition)/g' \
     -e 's/Fedora-KDE-Live-45/ONYXOS_KDE_LIVE/g' \
     -e 's/--class fedora/--class onyxos/g' \
     "$GRUB_CONFIG"
@@ -1124,7 +1115,7 @@ ok "ISO finale : $OUTPUT_ISO ($(du -h "$OUTPUT_ISO" | cut -f1))"
 ok "SHA256 : $(cut -d' ' -f1 "$OUTPUT_NAME.sha256")"
 
 printf '\n%b==========================================================%b\n' "$GREEN" "$RESET"
-printf '%b      ONYXOS 3.1 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
+printf '%b      ONYXOS 3.2 (PLASMA EDITION) EST PRÊTE             %b\n' "$GREEN" "$RESET"
 printf '%b==========================================================%b\n' "$GREEN" "$RESET"
 
 umount_chroot

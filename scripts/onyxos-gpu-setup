@@ -1,0 +1,140 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+log() {
+    printf '[onyxos-gpu-setup] %s\n' "$*"
+}
+
+detect_gpu_vendors() {
+    local pci_root="${1:-/sys/bus/pci/devices}"
+    local device class vendor
+    local -A detected=()
+
+    [[ -d "$pci_root" ]] || return 1
+
+    for device in "$pci_root"/*; do
+        [[ -d "$device" && -r "$device/class" && -r "$device/vendor" ]] || continue
+        IFS= read -r class < "$device/class" || continue
+        [[ "$class" =~ ^0x03[[:xdigit:]]{4}$ ]] || continue
+        IFS= read -r vendor < "$device/vendor" || continue
+
+        case "${vendor,,}" in
+            0x1002) detected[amd]=1 ;;
+            0x8086) detected[intel]=1 ;;
+            0x10de) detected[nvidia]=1 ;;
+        esac
+    done
+
+    for vendor in amd intel nvidia; do
+        [[ -n "${detected[$vendor]:-}" ]] && printf '%s\n' "$vendor"
+    done
+    return 0
+}
+
+secure_boot_state() {
+    local output
+
+    if ! command -v mokutil >/dev/null 2>&1; then
+        printf 'unknown\n'
+        return
+    fi
+    if ! output="$(mokutil --sb-state 2>&1)"; then
+        printf 'unknown\n'
+        return
+    fi
+
+    if grep -qi 'SecureBoot enabled' <<< "$output"; then
+        printf 'enabled\n'
+    elif grep -qi 'SecureBoot disabled' <<< "$output"; then
+        printf 'disabled\n'
+    else
+        printf 'unknown\n'
+    fi
+}
+
+nvidia_model_supported() {
+    grep -qiE 'GeForce.*RTX|GeForce.*GTX 16[0-9]{2}|Quadro.*RTX|RTX A[0-9]+|Tesla (T[0-9]+|A[0-9]+|H[0-9]+)' <<< "$1"
+}
+
+ensure_packages() {
+    local package_name
+    local missing=()
+
+    for package_name in "$@"; do
+        if ! rpm -q "$package_name" >/dev/null 2>&1; then
+            missing+=("$package_name")
+        fi
+    done
+    if (( ${#missing[@]} == 0 )); then
+        return 0
+    fi
+
+    log "Installation des pilotes : ${missing[*]}."
+    dnf install -y "${missing[@]}"
+}
+
+main() {
+    [[ "$EUID" -eq 0 ]] || {
+        log "ERREUR: ce script doit être exécuté en root."
+        return 1
+    }
+
+    local vendors
+    if ! vendors="$(detect_gpu_vendors)"; then
+        log "ERREUR: inventaire PCI indisponible."
+        return 1
+    fi
+    if [[ -z "$vendors" ]]; then
+        log "Aucun GPU AMD, Intel ou NVIDIA détecté; aucun paquet modifié."
+        return 0
+    fi
+
+    log "GPU détectés : ${vendors//$'\n'/, }."
+    local gpu_details nvidia_devices line sb_state unsupported_nvidia=false
+    if command -v lspci >/dev/null 2>&1; then
+        gpu_details="$(lspci -Dnn 2>/dev/null | grep -iE 'VGA compatible controller|3D controller|Display controller' || true)"
+        if [[ -n "$gpu_details" ]]; then
+            while IFS= read -r line; do
+                log "Périphérique PCI : $line"
+            done <<< "$gpu_details"
+        fi
+    fi
+
+    if grep -qxE 'amd|intel' <<< "$vendors"; then
+        ensure_packages mesa-dri-drivers mesa-vulkan-drivers mesa-va-drivers || {
+            log "ERREUR: installation de la pile graphique Mesa impossible."
+            return 1
+        }
+    fi
+
+    if grep -qx nvidia <<< "$vendors"; then
+        nvidia_devices="$(grep -i 'NVIDIA' <<< "${gpu_details:-}" || true)"
+        if [[ -z "$nvidia_devices" ]]; then
+            log "NVIDIA détecté, mais son modèle n'est pas identifiable; aucun pilote propriétaire n'est installé automatiquement."
+        else
+            while IFS= read -r line; do
+                if ! nvidia_model_supported "$line"; then
+                    unsupported_nvidia=true
+                    log "Modèle NVIDIA ancien ou non reconnu pour le pilote courant : $line"
+                fi
+            done <<< "$nvidia_devices"
+            sb_state="$(secure_boot_state)"
+            if [[ "$unsupported_nvidia" == true ]]; then
+                log "Aucun pilote NVIDIA automatique n'est installé pour éviter une branche incompatible."
+            elif [[ "$sb_state" != disabled ]]; then
+                log "NVIDIA détecté, mais Secure Boot est activé ou son état est inconnu ($sb_state). Le pilote propriétaire n'est pas installé automatiquement; aucune protection de démarrage n'est modifiée."
+            elif ensure_packages akmod-nvidia; then
+                log "Pilote NVIDIA RPM Fusion installé. Attendez la compilation akmods puis redémarrez pour l'utiliser."
+            else
+                log "ERREUR: installation de akmod-nvidia impossible; vérifiez RPM Fusion et le journal DNF."
+                return 1
+            fi
+        fi
+    fi
+
+    log "La sélection du GPU et de VA-API reste gérée par Fedora/Mesa; aucun pilote n'est forcé globalement."
+}
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    main "$@"
+fi

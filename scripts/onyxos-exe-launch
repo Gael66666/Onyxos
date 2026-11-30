@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+if [[ $# -ne 1 || ! -f "$1" ]]; then
+    printf 'Usage: %s fichier.exe\n' "${0##*/}" >&2
+    exit 2
+fi
+
+exe_file="$1"
+app_name="${exe_file##*/}"
+app_name="${app_name%.*}"
+
+if ! command -v kdialog >/dev/null 2>&1 || [[ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]]; then
+    exec wine "$exe_file"
+fi
+
+if kdialog --yesnocancel \
+    --title "Alternative Linux" \
+    --yes-label "Ouvrir Discover" \
+    --no-label "Continuer avec Wine" \
+    --icon=dialog-information \
+    "Vous allez lancer « $app_name » avec Wine. Si une version native Linux est proposée, elle est généralement préférable pour l'intégration et les mises à jour. Vous pouvez d'abord la rechercher dans Discover."; then
+    choice=0
+else
+    choice=$?
+fi
+
+case "$choice" in
+    0)
+        if command -v plasma-discover >/dev/null 2>&1; then
+            plasma-discover >/dev/null 2>&1 &
+        else
+            kdialog --msgbox "Discover n'est pas disponible. Vous pouvez rechercher « $app_name » dans le gestionnaire de logiciels." \
+                --title "Alternative Linux"
+        fi
+        if ! kdialog --yesno \
+            --title "Lancer avec Wine" \
+            --yes-label "Continuer avec Wine" \
+            --no-label "Annuler" \
+            "Après votre recherche, voulez-vous lancer « $app_name » avec Wine ?"; then
+            exit 0
+        fi
+        ;;
+    1)
+        ;;
+    2)
+        exit 0
+        ;;
+    *)
+        exit "$choice"
+        ;;
+esac
+
+exec wine "$exe_file"
