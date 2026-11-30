@@ -80,7 +80,7 @@ dnf -y --nogpgcheck --setopt=max_parallel_downloads=20 \
     https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm
 
 dnf -y --nogpgcheck --setopt=max_parallel_downloads=20 \
-    --allowerasing swap ffmpeg-free ffmpeg
+    swap --allowerasing ffmpeg-free ffmpeg
 
 dnf -y --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False install \
     gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly \
