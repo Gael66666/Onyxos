@@ -79,8 +79,11 @@ dnf -y --nogpgcheck --setopt=max_parallel_downloads=20 \
     https://mirrors.rpmfusion.org/free/fedora/rpmfusion-free-release-45.noarch.rpm \
     https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-45.noarch.rpm
 
+dnf -y --nogpgcheck --setopt=max_parallel_downloads=20 \
+    swap ffmpeg-free ffmpeg
+
 dnf -y --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False install \
-    ffmpeg gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly \
+    gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly \
     mesa-va-drivers usbutils pciutils mokutil gamemode mesa-vulkan-drivers \
     papirus-icon-theme timeshift rsms-inter-fonts google-noto-sans-fonts \
     jetbrains-mono-fonts-all ffmpegthumbs kdegraphics-thumbnailers \
