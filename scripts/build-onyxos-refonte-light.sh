@@ -49,11 +49,13 @@ creator_args=(
     --iso-only
     "--iso-name=$OUTPUT_NAME"
     "--resultdir=$RESULT_DIR"
+    "--logfile=$GITHUB_WORKSPACE/livemedia-creator.log"
     --project=OnyxOS
     --releasever=45
     --variant=KDE
     --volid=ONYXOS_LIVE
     --rootfs-type=erofs
+    --timeout=60
     --ram=4096
     --vcpus=4
 )

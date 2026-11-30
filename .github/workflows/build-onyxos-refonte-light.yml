@@ -45,9 +45,10 @@ jobs:
             :
           else
             status=$?
-            for logfile in virt-install.log build-output/onyxos-refonte-legere-candidate/*.log; do
+            for logfile in livemedia-creator.log virt-install.log build-output/onyxos-refonte-legere-candidate/*.log; do
               if [ -f "$logfile" ]; then
                 echo "=== $logfile (last 200 lines) ==="
+                grep -niE 'error|failed|traceback|exception|timeout|no match|conflict|fatal' "$logfile" | tail -n 80 || true
                 tail -n 200 "$logfile"
               fi
             done
