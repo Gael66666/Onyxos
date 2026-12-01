@@ -11,8 +11,8 @@ network --bootproto=dhcp --device=link --activate --onboot=on
 services --enabled=NetworkManager,sddm --disabled=sshd
 
 url --url=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/
-repo --name=fedora --baseurl=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/ --install
-repo --name=updates --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f45&arch=x86_64 --install
+repo --name=fedora --baseurl=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/ --install --gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64
+repo --name=updates --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f45&arch=x86_64 --install --gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64
 
 shutdown
 bootloader --location=none

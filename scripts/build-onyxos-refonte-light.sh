@@ -9,11 +9,40 @@ fi
 BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WORK_DIR="${RUNNER_TEMP:?RUNNER_TEMP doit être fourni par GitHub Actions}"
 RESULT_DIR="${GITHUB_WORKSPACE:?GITHUB_WORKSPACE doit être fourni par GitHub Actions}/build-output/onyxos-refonte-legere-candidate"
+DIAGNOSTICS_DIR="${ONYXOS_DIAGNOSTICS_DIR:-$GITHUB_WORKSPACE/build-diagnostics}"
 OUTPUT_NAME="OnyxOS-refonte-legere-candidate-live-x86_64.iso"
 NETINST_NAME="Fedora-Everything-netinst-x86_64-45-1.4.iso"
 NETINST_URL="https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/iso/$NETINST_NAME"
 NETINST_ISO="$WORK_DIR/$NETINST_NAME"
 KS_FILE="$WORK_DIR/onyxos-refonte-light.ks"
+
+collect_failure_logs() {
+    local status=$?
+    trap - EXIT
+    if (( status == 0 )); then
+        return
+    fi
+
+    mkdir -p "$DIAGNOSTICS_DIR"
+    printf 'Builder exit status: %s\n' "$status" > "$DIAGNOSTICS_DIR/build-status.txt"
+
+    local root log_file relative_path destination
+    for root in "$GITHUB_WORKSPACE" "$WORK_DIR" /tmp /var/tmp; do
+        [[ -d "$root" ]] || continue
+        while IFS= read -r -d '' log_file; do
+            [[ "$log_file" == "$DIAGNOSTICS_DIR/"* ]] && continue
+            relative_path="${log_file#/}"
+            destination="$DIAGNOSTICS_DIR/$relative_path"
+            mkdir -p "$(dirname "$destination")"
+            if ! tail -c 20M -- "$log_file" > "$destination"; then
+                printf 'Could not copy diagnostic log: %s\n' "$log_file" >&2
+            fi
+        done < <(find "$root" -maxdepth 6 -type f \( -name '*.log' -o -name 'anaconda*.txt' \) -print0 2>/dev/null)
+    done
+    printf 'Failure diagnostics saved under %s\n' "$DIAGNOSTICS_DIR" >&2
+    find "$DIAGNOSTICS_DIR" -type f -print >&2
+}
+trap collect_failure_logs EXIT
 
 for tool in curl ksvalidator livemedia-creator sha256sum; do
     command -v "$tool" >/dev/null 2>&1 || {
