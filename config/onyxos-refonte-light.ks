@@ -88,14 +88,28 @@ dnf -y --setopt=max_parallel_downloads=20 \
     --setopt=updates.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
     install \
     gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly \
-    mesa-va-drivers usbutils pciutils mokutil gamemode mesa-vulkan-drivers \
+    mesa-va-drivers usbutils pciutils mokutil gamemode \
     papirus-icon-theme timeshift rsms-inter-fonts google-noto-sans-fonts \
     jetbrains-mono-fonts-all ffmpegthumbs kdegraphics-thumbnailers \
     kde-connect spectacle ark p7zip p7zip-plugins unrar libdnf5-plugin-actions \
-    wine wine-core wine-common wine-desktop wine-core.i686 wine-mono \
+    wine wine-core wine-common wine-desktop wine-mono \
     mingw32-wine-gecko mingw64-wine-gecko winetricks \
-    glibc.i686 libgcc.i686 libstdc++.i686 mesa-dri-drivers.i686 \
-    mesa-vulkan-drivers.i686 freetype.i686 gnutls.i686 pipewire-alsa.i686
+    mesa-vulkan-drivers
+
+dnf -y --setopt=max_parallel_downloads=20 \
+    --setopt=fedora.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
+    --setopt=updates.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
+    upgrade \
+    glibc libgcc libstdc++ freetype gnutls mesa-dri-drivers mesa-vulkan-drivers pipewire-alsa
+
+dnf -y --setopt=max_parallel_downloads=20 \
+    --setopt=install_weak_deps=False \
+    --setopt=fedora.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
+    --setopt=updates.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
+    install \
+    wine-core.i686 glibc.i686 libgcc.i686 libstdc++.i686 \
+    freetype.i686 gnutls.i686 mesa-dri-drivers.i686 \
+    mesa-vulkan-drivers.i686 pipewire-alsa.i686
 
 source_commit="@ONYXOS_SOURCE_COMMIT@"
 archive="/tmp/onyxos-source-${source_commit}.tar.gz"
