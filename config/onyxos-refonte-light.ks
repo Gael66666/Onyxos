@@ -11,8 +11,8 @@ network --bootproto=dhcp --device=link --activate --onboot=on
 services --enabled=NetworkManager,sddm --disabled=sshd
 
 url --url=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/
-repo --name=fedora --baseurl=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/ --install --gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64
-repo --name=updates --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f45&arch=x86_64 --install --gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64
+repo --name=fedora --baseurl=https://download.fedoraproject.org/pub/fedora/linux/releases/45/Everything/x86_64/os/ --install
+repo --name=updates --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f45&arch=x86_64 --install
 
 shutdown
 bootloader --location=none
@@ -82,7 +82,11 @@ dnf -y --nogpgcheck --setopt=max_parallel_downloads=20 \
 dnf -y --nogpgcheck --setopt=max_parallel_downloads=20 \
     swap --allowerasing ffmpeg-free ffmpeg
 
-dnf -y --setopt=max_parallel_downloads=20 --setopt=install_weak_deps=False install \
+dnf -y --setopt=max_parallel_downloads=20 \
+    --setopt=install_weak_deps=False \
+    --setopt=fedora.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
+    --setopt=updates.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
+    install \
     gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-ugly \
     mesa-va-drivers usbutils pciutils mokutil gamemode mesa-vulkan-drivers \
     papirus-icon-theme timeshift rsms-inter-fonts google-noto-sans-fonts \
