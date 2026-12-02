@@ -84,7 +84,7 @@ creator_args=(
     --variant=KDE
     --volid=ONYXOS_LIVE
     --rootfs-type=erofs
-    --timeout=60
+    --timeout=120
     --ram=4096
     --vcpus=4
 )
