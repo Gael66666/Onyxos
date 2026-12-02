@@ -25,7 +25,6 @@ rootpw --lock
 %packages --excludedocs
 @^kde-desktop-environment
 @firefox
-@kde-apps
 @libreoffice
 @anaconda-tools
 @hardware-support
@@ -35,6 +34,10 @@ anaconda-install-env-deps
 anaconda-live
 aajohan-comfortaa-fonts
 bluedevil
+dolphin
+konsole
+plasma-discover
+plasma-systemsettings
 cups
 cups-client
 cups-filters
