@@ -103,7 +103,7 @@ dnf -y --setopt=max_parallel_downloads=20 \
     --setopt=fedora.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
     --setopt=updates.gpgkey=file:///usr/share/pki/rpm-gpg/RPM-GPG-KEY-fedora-45-x86_64 \
     upgrade \
-    glibc libgcc libstdc++ freetype gnutls mesa-dri-drivers mesa-vulkan-drivers pipewire-alsa
+    glibc libgcc libstdc++ freetype gnutls mesa-dri-drivers mesa-vulkan-drivers pipewire-alsa zstd
 
 dnf -y --setopt=max_parallel_downloads=20 \
     --setopt=install_weak_deps=False \
