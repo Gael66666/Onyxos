@@ -40,9 +40,10 @@ La priorité est donnée à des réglages simples et réversibles : les protecti
 
 Le détail des GPU détectés et des décisions du service est consultable avec `sudo journalctl -u onyxos-hw-detect -b`.
 
-## image
-<p>
-  <img src=""screenshots/grub-boot.png"">
+## Aperçu du démarrage
+
+<p align="center">
+  <img src="screenshots/grub-boot.png" alt="Écran GRUB au démarrage d'OnyxOS">
 </p>
 
 
